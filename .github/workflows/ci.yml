@@ -92,3 +92,37 @@ jobs:
     with:
       push_to_registry: true
       platforms: "linux/amd64,linux/arm64"
+
+  release:
+    name: Create GitHub Release
+    needs: docker
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out release sources
+        uses: actions/checkout@v4
+      - name: Publish release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; skipping."
+            exit 0
+          fi
+
+          release_notes_file="docs/releases/${RELEASE_TAG}.md"
+          release_title="$RELEASE_TAG"
+          if [ -f "$release_notes_file" ]; then
+            IFS= read -r first_line < "$release_notes_file" || true
+            if [[ "$first_line" == "# "* && "$first_line" != "# " ]]; then
+              release_title="${first_line#\# }"
+            fi
+            gh release create "$RELEASE_TAG" --verify-tag --title "$release_title" --notes-file "$release_notes_file"
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --generate-notes
+          fi
