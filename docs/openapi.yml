@@ -1,0 +1,598 @@
+openapi: 3.0.3
+info:
+  title: Course Service API
+  version: 1.2.0
+  description: |
+    Контракт Course Service. Сервис владеет курсами, заданиями, зачислением
+    студентов, сдачами, оценками и запуском проверок кода и сходства.
+    Инфраструктурные способы доставки команд и событий не являются частью
+    публичного HTTP-контракта.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Development
+tags:
+  - name: Courses
+    description: Жизненный цикл курсов
+  - name: Enrollments
+    description: Зачисление студентов на курсы
+  - name: Assignments
+    description: Задания как часть курса
+  - name: Submissions
+    description: Сдачи студентов и результаты проверок
+paths:
+  /api/v1/courses:
+    get:
+      tags: [Courses]
+      summary: Получить список курсов
+      description: Студент видит активные курсы, преподаватель — назначенные ему курсы, администратор — все курсы.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Sort'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/CourseStatus' }
+        - name: professor_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Страница курсов
+          content: { application/json: { schema: { $ref: '#/components/schemas/CoursePage' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Courses]
+      summary: Создать курс
+      description: Только администратор. Курс создаётся в статусе DRAFT.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CourseCreate' } } }
+      responses:
+        '201':
+          description: Курс создан
+          content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/courses/{course_id}:
+    parameters: [{ $ref: '#/components/parameters/CourseId' }]
+    get:
+      tags: [Courses]
+      summary: Получить курс
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Курс
+          content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Courses]
+      summary: Частично изменить курс
+      description: Администратор или назначенный преподаватель. Изменение статуса на PUBLISHED доступно администратору.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CoursePatch' } } }
+      responses:
+        '200':
+          description: Курс изменён
+          content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    put:
+      tags: [Courses]
+      summary: Полностью изменить курс
+      description: Только администратор.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CourseUpdate' } } }
+      responses:
+        '200':
+          description: Курс изменён
+          content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Courses]
+      summary: Удалить курс
+      description: Только администратор. Удаление возможно, пока курс не используется в учебном процессе.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Курс удалён }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/courses/{course_id}/students:
+    parameters: [{ $ref: '#/components/parameters/CourseId' }]
+    get:
+      tags: [Enrollments]
+      summary: Получить студентов курса
+      description: Администратор и назначенный преподаватель.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Зачисленные студенты
+          content: { application/json: { schema: { $ref: '#/components/schemas/StudentPage' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/courses/{course_id}/students/{student_id}:
+    parameters:
+      - $ref: '#/components/parameters/CourseId'
+      - $ref: '#/components/parameters/StudentId'
+    post:
+      tags: [Enrollments]
+      summary: Зачислить студента на курс
+      description: Только администратор. Course Service проверяет состояние зачисления, но не удостоверяет личность пользователя.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Студент зачислен }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Enrollments]
+      summary: Отчислить студента
+      description: Только администратор.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Студент отчислен }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/assignments:
+    get:
+      tags: [Assignments]
+      summary: Получить задания
+      description: Возвращает задания курсов, доступных текущему пользователю.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: course_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Страница заданий
+          content: { application/json: { schema: { $ref: '#/components/schemas/AssignmentPage' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Assignments]
+      summary: Создать задание
+      description: Администратор или назначенный преподаватель создаёт задание в своём курсе.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AssignmentCreate' } } }
+      responses:
+        '201':
+          description: Задание создано
+          content: { application/json: { schema: { $ref: '#/components/schemas/Assignment' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/assignments/{assignment_id}:
+    parameters: [{ $ref: '#/components/parameters/AssignmentId' }]
+    get:
+      tags: [Assignments]
+      summary: Получить задание
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Задание
+          content: { application/json: { schema: { $ref: '#/components/schemas/Assignment' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Assignments]
+      summary: Изменить задание
+      description: Администратор или назначенный преподаватель; изменение запрещено после начала задания.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AssignmentPatch' } } }
+      responses:
+        '200':
+          description: Задание изменено
+          content: { application/json: { schema: { $ref: '#/components/schemas/Assignment' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Assignments]
+      summary: Удалить задание
+      description: Администратор или назначенный преподаватель; удаление запрещено после начала задания.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Задание удалено }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/submissions:
+    get:
+      tags: [Submissions]
+      summary: Получить сдачи
+      description: Студент видит свои сдачи, преподаватель — сдачи своих курсов, администратор — все сдачи.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: assignment_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: student_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/SubmissionStatus' }
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Страница сдач
+          content: { application/json: { schema: { $ref: '#/components/schemas/SubmissionPage' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Submissions]
+      summary: Создать сдачу
+      description: Только зачисленный студент. Сервис сохраняет источник решения и создаёт сдачу, но не выполняет проверку в рамках HTTP-запроса.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SubmissionCreate' } } }
+      responses:
+        '201':
+          description: Сдача создана
+          content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/submissions/{submission_id}:
+    parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
+    get:
+      tags: [Submissions]
+      summary: Получить сдачу
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Сдача
+          content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/submissions/{submission_id}/checks:
+    parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
+    get:
+      tags: [Submissions]
+      summary: Получить проверки сдачи
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Запуски проверок кода и сходства
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CheckRun' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/submissions/{submission_id}/checks/code:
+    parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
+    post:
+      tags: [Submissions]
+      summary: Запустить проверку кода
+      description: Администратор или преподаватель курса. Запрос ставит проверку в обработку; результат доступен через GET checks.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '202':
+          description: Проверка принята в обработку
+          content: { application/json: { schema: { $ref: '#/components/schemas/CheckRun' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/submissions/{submission_id}/checks/similarity:
+    parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
+    post:
+      tags: [Submissions]
+      summary: Запустить проверку сходства
+      description: Администратор или преподаватель курса. Запрос ставит проверку в обработку; результат доступен через GET checks.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '202':
+          description: Проверка принята в обработку
+          content: { application/json: { schema: { $ref: '#/components/schemas/CheckRun' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/submissions/{submission_id}/grade:
+    parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
+    get:
+      tags: [Submissions]
+      summary: Получить оценку сдачи
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Оценка
+          content: { application/json: { schema: { $ref: '#/components/schemas/Grade' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Submissions]
+      summary: Выставить или изменить оценку
+      description: Администратор или преподаватель курса. Оценка является частью Course Service, но её основание может включать результаты внешних проверок.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GradeWrite' } } }
+      responses:
+        '200':
+          description: Оценка сохранена
+          content: { application/json: { schema: { $ref: '#/components/schemas/Grade' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Токен передаётся внешним security-контуром; Course Service использует из него идентификатор субъекта и роль.
+  parameters:
+    CourseId:
+      name: course_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AssignmentId:
+      name: assignment_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SubmissionId:
+      name: submission_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    StudentId:
+      name: student_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+    Sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        pattern: '^[a-z_]+:(asc|desc)$'
+        default: created_at:desc
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    CourseCreate:
+      type: object
+      required: [title, description, professor_id]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 256 }
+        description: { type: string, minLength: 1, maxLength: 2048 }
+        professor_id: { type: string, format: uuid }
+    CoursePatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 256 }
+        description: { type: string, minLength: 1, maxLength: 2048 }
+        professor_id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/CourseStatus' }
+    CourseUpdate:
+      allOf:
+        - $ref: '#/components/schemas/CourseCreate'
+        - type: object
+          required: [status]
+          properties:
+            status: { $ref: '#/components/schemas/CourseStatus' }
+    Course:
+      allOf:
+        - $ref: '#/components/schemas/CourseCreate'
+        - type: object
+          required: [id, status, created_at, updated_at]
+          properties:
+            id: { type: string, format: uuid }
+            status: { $ref: '#/components/schemas/CourseStatus' }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+    CourseStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, COMPLETED, ARCHIVED]
+    AssignmentCreate:
+      type: object
+      required: [title, description, course_id, attempts_limit, starts_at, ends_at]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 256 }
+        description: { type: string, minLength: 1, maxLength: 4096 }
+        course_id: { type: string, format: uuid }
+        attempts_limit: { type: integer, minimum: 3, maximum: 10, default: 3 }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        material_url: { type: string, format: uri, maxLength: 2048 }
+    AssignmentPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 256 }
+        description: { type: string, minLength: 1, maxLength: 4096 }
+        attempts_limit: { type: integer, minimum: 3, maximum: 10 }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        material_url: { type: string, format: uri, maxLength: 2048 }
+    Assignment:
+      allOf:
+        - $ref: '#/components/schemas/AssignmentCreate'
+        - type: object
+          required: [id, created_at, updated_at]
+          properties:
+            id: { type: string, format: uuid }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+    SubmissionCreate:
+      type: object
+      required: [assignment_id, source_url, source_revision]
+      additionalProperties: false
+      properties:
+        assignment_id: { type: string, format: uuid }
+        source_url: { type: string, format: uri, maxLength: 2048 }
+        source_revision: { type: string, minLength: 1, maxLength: 128 }
+    Submission:
+      allOf:
+        - $ref: '#/components/schemas/SubmissionCreate'
+        - type: object
+          required: [id, student_id, status, submitted_at]
+          properties:
+            id: { type: string, format: uuid }
+            student_id: { type: string, format: uuid }
+            status: { $ref: '#/components/schemas/SubmissionStatus' }
+            submitted_at: { type: string, format: date-time }
+    SubmissionStatus:
+      type: string
+      enum: [SUBMITTED, CHECKING, CHECKED, FAILED]
+    CheckRun:
+      type: object
+      required: [id, submission_id, type, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        type: { type: string, enum: [CODE, SIMILARITY] }
+        status: { type: string, enum: [QUEUED, RUNNING, PASSED, FAILED] }
+        score: { type: number, minimum: 0, maximum: 100 }
+        result: { type: object, additionalProperties: true }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time }
+    GradeWrite:
+      type: object
+      required: [value]
+      additionalProperties: false
+      properties:
+        value: { type: number, minimum: 0, maximum: 100 }
+        comment: { type: string, maxLength: 4096 }
+    Grade:
+      allOf:
+        - $ref: '#/components/schemas/GradeWrite'
+        - type: object
+          required: [id, submission_id, graded_by, created_at, updated_at]
+          properties:
+            id: { type: string, format: uuid }
+            submission_id: { type: string, format: uuid }
+            graded_by: { type: string, format: uuid }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+    Student:
+      type: object
+      required: [id, display_name]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string, minLength: 1, maxLength: 256 }
+    Pagination:
+      type: object
+      required: [offset, limit, total]
+      properties:
+        offset: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+    CoursePage:
+      type: object
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Course' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    StudentPage:
+      type: object
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Student' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    AssignmentPage:
+      type: object
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Assignment' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    SubmissionPage:
+      type: object
+      required: [data, pagination]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Submission' } }
+        pagination: { $ref: '#/components/schemas/Pagination' }
+    Error:
+      type: object
+      required: [type, title, status, code, detail, instance, request_id]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
+        detail: { type: string }
+        instance: { type: string }
+        request_id: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Некорректные входные данные
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: Токен отсутствует или недействителен
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: Недостаточно прав
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: Ресурс не найден
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: Нарушено ограничение состояния или операция уже выполнена
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }

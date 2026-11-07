@@ -1,4 +1,4 @@
-name: Python CI
+name: Python labs CI
 
 on:
   push:
@@ -8,23 +8,76 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  python-ci:
-    uses: Oregon-MAI/oregon-ci-templates/.github/workflows/lint-python.yml@main
-    with:
-      python-version: "3.14"
-      test-path: "./tests"
-      coverage-threshold: 80
+  lint:
+    name: Linters and type checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v7
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+          enable-cache: true
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Ruff lint (pyproject.toml)
+        run: uv run --no-sync ruff check
+      - name: Ruff formatting (pyproject.toml)
+        run: uv run --no-sync ruff format --check
+      - name: ty type checks (pyproject.toml)
+        run: uv run --no-sync ty check
+
+  tests:
+    name: Tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+          enable-cache: true
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Run tests with at least 80% coverage
+        run: uv run --no-sync pytest --cov=course-service/src --cov-report=term-missing --cov-fail-under=80
+
+  docker-build:
+    name: Build container
+    needs: [lint, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+      - name: Set up QEMU for arm64 builds
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build Course Service image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
   docker:
-    needs: python-ci
+    name: Publish container
+    needs: docker-build
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     permissions:
       contents: read
       packages: write
     uses: Oregon-MAI/oregon-ci-templates/.github/workflows/docker-push.yml@main
     secrets: inherit
     with:
-      push_to_registry: ${{
-        github.event_name == 'push' &&
-        (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))}}
+      push_to_registry: true
       platforms: "linux/amd64,linux/arm64"

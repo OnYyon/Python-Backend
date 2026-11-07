@@ -209,3 +209,4 @@ __marimo__/
 .DS_Store
 vs-code/*
 .idea/*
+scripts/*
