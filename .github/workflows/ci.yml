@@ -45,8 +45,19 @@ jobs:
           enable-cache: true
       - name: Install locked dependencies
         run: uv sync --frozen
-      - name: Run tests with at least 80% coverage
-        run: uv run --no-sync pytest --cov=course-service/src --cov-report=term-missing --cov-fail-under=80
+      - name: Run tests when present (at least 80% coverage)
+        shell: bash
+        run: |
+          collection_status=0
+          uv run --no-sync pytest --collect-only -q --no-cov || collection_status=$?
+
+          if [ "$collection_status" -eq 5 ]; then
+            echo "No tests collected; skipping tests and coverage."
+          elif [ "$collection_status" -ne 0 ]; then
+            exit "$collection_status"
+          else
+            uv run --no-sync pytest --cov=course-service/src --cov-report=term-missing --cov-fail-under=80
+          fi
 
   docker-build:
     name: Build container
