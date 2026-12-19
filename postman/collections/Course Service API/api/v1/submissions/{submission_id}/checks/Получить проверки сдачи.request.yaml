@@ -1,0 +1,34 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/submissions/:submission_id/checks"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: submission_id
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Получить проверки сдачи.resources/examples
+order: 1000

@@ -1,0 +1,83 @@
+$kind: http-request
+description: Только администратор.
+url: "{{baseUrl}}/api/v1/courses/:course_id"
+method: PUT
+headers:
+  Content-Type: application/json
+  Accept: application/json
+pathVariables:
+  - key: course_id
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+body:
+  type: json
+  content: |-
+    {
+      "title": "Python",
+      "description": "Основы Python",
+      "professor_id": "00000000-0000-4000-8000-000000000001",
+      "status": "PUBLISHED"
+    }
+  $type: |-
+    {
+      "type": "object",
+      "example": {
+        "title": "Python",
+        "description": "Основы Python",
+        "professor_id": "00000000-0000-4000-8000-000000000001",
+        "status": "PUBLISHED"
+      },
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "professor_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "PUBLISHED",
+            "COMPLETED",
+            "ARCHIVED"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "professor_id",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Полностью изменить курс.resources/examples
+order: 3000

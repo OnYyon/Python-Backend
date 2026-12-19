@@ -1,0 +1,172 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/v1/assignments?course_id=b2e69bef-a921-c8e9-d412-4edc7e543be9&offset=0&limit=10"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  queryParams:
+    course_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    offset: "0"
+    limit: "10"
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "data": [
+          {
+            "title": "string",
+            "description": "string",
+            "course_id": "ec628355-0d1b-2e19-fc26-a36c77587083",
+            "attempts_limit": 3,
+            "starts_at": "2018-03-26T06:15:19.385Z",
+            "ends_at": "1971-02-16T10:43:59.376Z",
+            "id": "83af0f53-0573-4446-0675-f4b3ce57b851",
+            "created_at": "1989-07-26T01:06:35.060Z",
+            "updated_at": "2015-10-12T12:28:15.334Z",
+            "material_url": "http://aeKp.jorzB.xFRSV7mx2fByubNfU2RP5ZrX4VnPhtCDedPBNh.CGyzmST"
+          },
+          {
+            "title": "string",
+            "description": "string",
+            "course_id": "ef824fcb-a360-0743-ce7f-3aa422ba7dc5",
+            "attempts_limit": 3,
+            "starts_at": "2011-10-25T16:33:59.819Z",
+            "ends_at": "2006-07-19T20:50:37.647Z",
+            "id": "de6c08c7-0ada-9a82-939e-9cec5c5ba82a",
+            "created_at": "1966-01-14T23:37:24.432Z",
+            "updated_at": "1969-05-19T11:45:18.473Z",
+            "material_url": "https://GkgnOTPYRjwCpb.jqkk91l9lPtsv,MdflG"
+          }
+        ],
+        "pagination": {
+          "offset": 0,
+          "limit": 10,
+          "total": 1
+        }
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "example": {
+                "title": "REST API",
+                "description": "Спроектировать API",
+                "course_id": "00000000-0000-4000-8000-000000000002",
+                "attempts_limit": 3,
+                "starts_at": "2026-09-02T00:00:00Z",
+                "ends_at": "2026-09-10T00:00:00Z",
+                "id": "00000000-0000-4000-8000-000000000003",
+                "created_at": "2026-09-01T10:00:00Z",
+                "updated_at": "2026-09-01T10:00:00Z"
+              },
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                },
+                "course_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "attempts_limit": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 10
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ends_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "material_url": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "format": "uri"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "title",
+                "description",
+                "course_id",
+                "attempts_limit",
+                "starts_at",
+                "ends_at",
+                "id",
+                "created_at",
+                "updated_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "example": {
+              "offset": 0,
+              "limit": 10,
+              "total": 1
+            },
+            "properties": {
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "offset",
+              "limit",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ]
+      }
+order: 1000

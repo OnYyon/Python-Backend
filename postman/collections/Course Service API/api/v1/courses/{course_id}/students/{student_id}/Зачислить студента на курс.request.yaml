@@ -1,0 +1,51 @@
+$kind: http-request
+description: Только администратор. UUID студента задаёт внешняя система. Курс должен входить в course_ids администратора.
+url: "{{baseUrl}}/api/v1/courses/:course_id/students/:student_id"
+method: POST
+headers:
+  Accept: application/problem+json
+pathVariables:
+  - key: course_id
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+  - key: student_id
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Зачислить студента на курс.resources/examples
+order: 1000

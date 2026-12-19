@@ -1,0 +1,93 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/v1/submissions/:submission_id"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  pathVariables:
+    submission_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "assignment_id": "00000000-0000-4000-8000-000000000003",
+        "source_url": "https://example.org/student/course",
+        "source_revision": "abc1234",
+        "id": "00000000-0000-4000-8000-000000000004",
+        "student_id": "00000000-0000-4000-8000-000000000005",
+        "status": "SUBMITTED",
+        "submitted_at": "2026-09-03T10:00:00Z"
+      }
+    $type: |-
+      {
+        "type": "object",
+        "example": {
+          "assignment_id": "00000000-0000-4000-8000-000000000003",
+          "source_url": "https://example.org/student/course",
+          "source_revision": "abc1234",
+          "id": "00000000-0000-4000-8000-000000000004",
+          "student_id": "00000000-0000-4000-8000-000000000005",
+          "status": "SUBMITTED",
+          "submitted_at": "2026-09-03T10:00:00Z"
+        },
+        "properties": {
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "source_revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "CHECKING",
+              "CHECKED",
+              "FAILED"
+            ]
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "source_url",
+          "source_revision",
+          "id",
+          "student_id",
+          "status",
+          "submitted_at"
+        ],
+        "additionalProperties": false
+      }
+order: 1000

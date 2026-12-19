@@ -1,0 +1,72 @@
+$kind: http-request
+description: Только зачисленный студент. Сервис сохраняет источник решения и создаёт сдачу, но не выполняет проверку в рамках HTTP-запроса.
+url: "{{baseUrl}}/api/v1/submissions"
+method: POST
+headers:
+  - key: Idempotency-Key
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: Повтор с тем же ключом, пользователем, операцией и содержимым возвращает прежний результат. Изменение содержимого даёт 409.
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "assignment_id": "00000000-0000-4000-8000-000000000003",
+      "source_url": "https://example.org/student/course",
+      "source_revision": "abc1234"
+    }
+  $type: |-
+    {
+      "type": "object",
+      "example": {
+        "assignment_id": "00000000-0000-4000-8000-000000000003",
+        "source_url": "https://example.org/student/course",
+        "source_revision": "abc1234"
+      },
+      "properties": {
+        "assignment_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri"
+        },
+        "source_revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "assignment_id",
+        "source_url",
+        "source_revision"
+      ],
+      "additionalProperties": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Создать сдачу.resources/examples
+order: 2000

@@ -1,0 +1,155 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/v1/courses?offset=0&limit=10&sort=created_at:desc&status=COMPLETED&professor_id=b2e69bef-a921-c8e9-d412-4edc7e543be9"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  queryParams:
+    offset: "0"
+    limit: "10"
+    sort: created_at:desc
+    status: COMPLETED
+    professor_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "data": [
+          {
+            "title": "string",
+            "description": "string",
+            "professor_id": "1c45eb9a-c654-7973-124b-cfd89bb2feb8",
+            "id": "45c24fa3-b6da-7299-1473-928183014a2f",
+            "status": "ARCHIVED",
+            "created_at": "1998-06-29T08:35:33.731Z",
+            "updated_at": "1992-08-16T17:00:27.302Z"
+          },
+          {
+            "title": "string",
+            "description": "string",
+            "professor_id": "3a18ed79-8c53-af4b-83e3-41d64513ce4b",
+            "id": "87df03b5-1865-11c5-fd07-810b8111a60a",
+            "status": "ARCHIVED",
+            "created_at": "1976-01-10T14:59:25.748Z",
+            "updated_at": "1982-12-14T14:05:30.549Z"
+          }
+        ],
+        "pagination": {
+          "offset": 0,
+          "limit": 10,
+          "total": 1
+        }
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "example": {
+                "title": "Python",
+                "description": "Основы Python",
+                "professor_id": "00000000-0000-4000-8000-000000000001",
+                "id": "00000000-0000-4000-8000-000000000002",
+                "status": "DRAFT",
+                "created_at": "2026-09-01T10:00:00Z",
+                "updated_at": "2026-09-01T10:00:00Z"
+              },
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                },
+                "professor_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "DRAFT",
+                    "PUBLISHED",
+                    "COMPLETED",
+                    "ARCHIVED"
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "title",
+                "description",
+                "professor_id",
+                "id",
+                "status",
+                "created_at",
+                "updated_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "example": {
+              "offset": 0,
+              "limit": 10,
+              "total": 1
+            },
+            "properties": {
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "offset",
+              "limit",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ]
+      }
+order: 1000

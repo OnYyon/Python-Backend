@@ -1,0 +1,824 @@
+Лабораторная работа № 2
+Тема: HTTP и проектирование REST API
+Практический результат: Подготовить OpenAPI-контракт выбранной предметной области, включающий CRUD-сценарии,
+пагинацию, ошибки и примеры запросов.
+
+Описание предметной области
+1. Опишите, что будет делать сервис course-service . Выявите пользователей сервиса и распишите сценарии использования.
+​Пример
+Администратор создаёт курсы, назначает преподавателей, записывает студентов.
+Преподаватель управляет курсами и заданиями, проверяет сдачи, выставляет оценки, оставляет комментарии.
+Студент просматривает курсы, задания, отправляет решения, видит статус проверки, оценку и обратную связь от
+преподавателя.
+2. Зафиксируйте ключевые ограничения и бизнес правила.
+​Пример
+Только администратор может создавать и удалять курсы.
+На 1 курс назначается только 1 преподаватель
+Студент видит только свои задания, сдачи и оценки.
+Преподавателю доступны для редактирования курсы только те, на которые он назначен.
+Задание проверяется автоматически, финальную оценку выставляет преподаватель.
+Студент может отправить задание на проверку не более 3 раз.
+Студент не может удалять и редактировать оценки, попытки (свои и чужие).
+Отправленное задание может иметь один из статусов: SUBMITTED , PENDING , PROCESSING , COMPLETED , FAILED .
+При отправке данных методом POST , заголовок Idempotency-Key обязателен.
+
+Проектирование API
+3. Определите список доменов/ресурсов, которыми будет управлять сервис.
+​Пример
+User (студент, преподаватель, администратор)
+Course
+Assignment (задание в рамках курса)
+Submission (выполненное задание, отправляемое на проверку)
+Review (результат проверки + финальная оценка преподавателя)
+
+4. Составьте список адресов и соответствущих им CRUD операций для каждого ресурса.
+​Пример
+Актор
+
+Операция
+
+Метод
+
+Адрес
+
+Администратор
+
+Создать новый курс
+
+POST
+
+/api/v1/courses
+
+Преподаватель,
+студент
+
+Получить список
+доступных курсов
+
+GET
+
+/api/v1/courses
+
+Преподаватель,
+студент
+
+Получить курс
+
+GET
+
+/api/v1/courses/{id}
+
+Преподаватель
+
+Обновить курс (частично)
+
+PATCH
+
+/api/v1/courses/{id}
+
+Администратор
+
+Обновить курс
+(полностью)
+
+PUT
+
+/api/v1/courses/{id}
+
+Администратор
+
+Удалить курс
+
+DELETE
+
+/api/v1/courses/{id}
+
+Преподаватель
+
+Получить студентов по
+курсу
+
+GET
+
+/api/v1/courses/{course_id}/students
+
+Администратор
+
+Записать студента на
+курс
+
+POST
+
+/api/v1/courses/{course_id}/students/{student_id}
+
+Администратор
+
+Удалить студента с курса
+
+DELETE
+
+/api/v1/courses/{course_id}/students/{student_id}
+
+5. Создайте схемы запросов и ответов.
+​Пример
+Course
+
+Поле
+
+Тип
+
+Описание
+
+Пример
+
+Комментарий
+
+id
+
+uuid
+
+Уникальный
+идентификатор курса
+
+00000000-0000-00000000-000000000000
+
+title
+
+string
+
+Название курса
+
+Backend-разработка
+на Python
+
+Минимальная длина 16 символов,
+максимальная 256
+
+description
+
+string
+
+Описание курса
+
+...
+
+Минимальная длина 64 символов,
+максимальная 2048
+
+professor_id
+
+integer
+
+Идентификатор
+назначенного
+преподавателя
+
+1
+
+status
+
+enum
+
+Статус курса
+
+PUBLISHED
+
+created_at
+
+datetime
+
+Дата создания курса
+
+2026-09-01T00:00:00Z
+
+updated_at
+
+datetime
+
+Дата последнего
+обновления
+
+Возможные значения: DRAFT ,
+PUBLISHED , COMPLETED , ARCHIVED
+
+CourseCreate / CourseUpdate
+
+Поле
+
+Тип
+
+Описание
+
+Пример
+
+Комментарий
+
+title
+
+string
+
+Название курса
+
+Backendразработка на
+Python
+
+Минимальная длина 16 символов,
+максимальная 256
+
+description
+
+string
+
+Описание курса
+
+...
+
+Минимальная длина 64 символов,
+максимальная 2048
+
+professor_id
+
+integer
+
+Идентификатор
+назначенного
+преподавателя
+
+1
+
+status
+
+enum
+
+Статус курса
+
+PUBLISHED
+
+Возможные значения: DRAFT ,
+PUBLISHED , COMPLETED , ARCHIVED
+
+Пример
+
+Комментарий
+
+CourseStudents
+
+Поле
+
+Тип
+
+Описание
+
+course_id
+
+uuid
+
+Уникальный
+идентификатор курса
+
+00000000-0000-0000-0000000000000000
+
+students_ids
+
+list(integer)
+
+Идентификаторы
+студентов
+
+[10, 11, 12]
+
+Должны существовать к моменту
+создания курса
+
+6. Продумайте параметры фильтрации, пагинации и сортировки.
+​Пример
+Параметр
+
+Тип
+
+Описание
+
+Комментарий
+
+limit
+
+integer
+
+Количество элементов
+
+По умолчанию 10, максимум 100
+
+offset
+
+integer
+
+Смещение от начала
+
+По умолчанию 0
+
+sort
+
+string
+
+Сортировка
+
+GET /api/v1/courses?offset=150&limit=50&sort=created_at:desc
+
+{"data": [{ ... }, ...], "pagination": {"offset": 150, "limit": 50, "total": 500}}
+
+7. Составьте сводную таблицу по HTTP-кодам и адресам.
+​Документация
+Заголовки HTTP
+Методы HTTP запроса
+Коды состояния ответа HTTP
+
+Пример
+Метод
+
+Адрес
+
+200
+
+POST
+
+/api/v1/courses
+
+GET
+
+/api/v1/courses
+
+GET
+
+201
++
+
+401
+
+403
+
+404
+
++
+
++
+
++
+
++
+
++
+
+/api/v1/courses/{id}
+
++
+
++
+
++
+
++
+
+PATCH
+
+/api/v1/courses/{id}
+
++
+
++
+
++
+
++
+
+PUT
+
+/api/v1/courses/{id}
+
++
+
++
+
++
+
++
+
+DELETE
+
+/api/v1/courses/{id}
+
++
+
++
+
++
+
+GET
+
+/api/v1/courses/{course_id}/students
+
++
+
++
+
+POST
+
+/api/v1/courses/{course_id}/students/{student_id}
+
++
+
++
+
++
+
+DELETE
+
+/api/v1/courses/{course_id}/students/{student_id}
+
++
+
++
+
++
+
++
++
+
+...
+
+8. Создайте единообразный формат ошибок, распишите основные.
+​Документация
+RFC 9457: Problem Details for HTTP APIs | RFC Editor
+
+Пример
+Error
+
+Поле
+
+Тип
+
+Описание
+
+Пример
+
+code
+
+string
+
+Код
+
+ДОМЕН_ОШИБКА
+
+message
+
+string
+
+Описание
+
+...
+
+status
+
+integer
+
+HTTP-код
+
+404
+
+path
+
+string
+
+Путь запроса
+
+/api/v1/...
+
+request_id
+
+uuid
+
+Идентификатор запрос
+
+00000000-0000-0000-0000-000000000000
+
+status
+
+path
+
+code
+
+message
+
+401
+
+/api/v1/courses/
+
+TOKEN_MISSING
+
+Токен отсутствует
+
+401
+
+/api/v1/courses/
+
+TOKEN_INVALID
+
+Токен недействителен
+
+401
+
+/api/v1/courses/
+
+TOKEN_EXPIRED
+
+Токен истёк
+
+...
+
+...
+
+...
+
+...
+
+404
+
+/api/v1/courses/{id}
+
+COURSE_NOT_FOUND
+
+Курс не существует
+
+...
+
+...
+
+...
+
+...
+
+9. Позаботьтесь о безопасности API.
+​Документация
+RFC 7519: JSON Web Token (JWT) | RFC Editor
+
+Пример
+Используем JWT, проверяем роль пользователя и срок действия. Токены:
+Администратор
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxODkzNDU2MDAwfQ.jWyrSqjdr8OY
+zDDrWzv3uIQBwb1Uvq4EhTNy_LVRWhg
+
+Преподаватель
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6InByb2Zlc3NvciIsImV4cCI6MTg5MzQ1NjAwMH0.opOiqbXHhPHoHw3fDEjpmsnfS5uiy0nbKYAB9gO8No
+
+Студент
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMCIsInJvbGUiOiJzdHVkZW50IiwiZXhwIjoxODkzNDU2MDAwfQ.p8UBI2LD
+WAvuueHBk9kO77q2dDBEkx2DFtmumbd2UEE
+
+10. Напишите примеры успешных и неуспешных запросов.
+
+Пример
+Создание курса (201)
+POST /api/v1/courses
+Authorization: Bearer
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxODkzNDU2MDAwfQ.jWyrSqjd
+r8OYzDDrWzv3uIQBwb1Uvq4EhTNy_LVRWhg
+Idempotency-Key: 00000000-0000-0000-0000-000000000000
+Content-Type: application/json
+{"title": "Backend-разработка на Python", "professor_id": 1}
+Создание курса (401)
+POST /api/v1/courses
+Content-Type: application/json
+{"title": "Backend-разработка на Python", "professor_id": 1}
+
+Написание OpenAPI спецификации
+11. Ознакомьтесь с синтаксисом языка YAML и структурой спецификаций OpenAPI .
+​Документация
+YAML
+OpenAPI
+12. Создайте файл openapi.yaml , заполните, опираясь на данные полученные на этапе проектирования.
+Swagger Editor
+Пример
+
+openapi: 3.0.3
+info:
+version: 1.0.0
+title: Course service
+description: Course service API
+contact:
+name: Тех. поддержка
+email: support@yandex.ru
+servers:
+- url: http://127.0.0.1:8000
+description: Development
+tags:
+- name: Courses
+description: Управление курсами
+paths:
+/api/v1/courses:
+get:
+tags: [Courses]
+summary: Получить список доступных курсов
+parameters:
+- $ref: "#/components/parameters/Offset"
+- $ref: "#/components/parameters/Limit"
+- name: sort
+in: query
+schema:
+type: string
+example: created_at:desc
+responses:
+"200":
+description: Список курсов
+content:
+application/json:
+schema:
+$ref: "#/components/schemas/Courses"
+"401":
+$ref: "#/components/responses/Unauthorized"
+post:
+security:
+- bearerAuth: []
+tags: [Courses]
+
+summary: Создать новый курс
+description: Доступно только администратору
+parameters:
+- $ref: "#/components/parameters/IdempotencyKey"
+requestBody:
+required: true
+content:
+application/json:
+schema:
+$ref: "#/components/schemas/CourseCreate"
+example:
+title: Backend разработка на Python
+responses:
+"201":
+description: Курс создан
+content:
+application/json:
+schema:
+$ref: "#/components/schemas/Course"
+example:
+id: 00000000-0000-0000-0000-000000000000
+created_at: "1990-01-01T00:00:00Z"
+updated_at: "1990-01-01T00:00:00Z"
+"401":
+$ref: "#/components/responses/Unauthorized"
+components:
+schemas:
+CourseCreate:
+type: object
+required: [title]
+properties:
+title:
+type: string
+minLength: 16
+maxLength: 256
+description:
+type: string
+minLength: 64
+maxLength: 2048
+professor_id:
+type: integer
+format: int32
+additionalProperties: false
+Course:
+allOf:
+- $ref: "#/components/schemas/CourseCreate"
+- type: object
+required: [id, created_at, updated_at title, status]
+properties:
+id:
+type: string
+format: uuid
+created_at:
+type: string
+format: date-time
+updated_at:
+type: string
+format: date-time
+status:
+type: string
+description: |
+- `DRAFT` — черновик, доступен администраторам и преподавателям
+- `PUBLISHED` — опубликван, доступен всем
+- `COMPLETED` — завершён, доступен только для просмотра
+- `ARCHIVED` – в архиве, доступен администраторам и преподавателям
+enum:
+- DRAFT
+- PUBLISHED
+- COMPLETED
+- ARCHIVED
+example: PUBLISHED
+Courses:
+type: object
+required: [data, pagination]
+properties:
+data:
+type: array
+items:
+$ref: "#/components/schemas/Course"
+
+pagination:
+$ref: "#/components/schemas/Pagination"
+Pagination:
+type: object
+required: [offset, limit, total]
+properties:
+offset:
+type: integer
+limit:
+type: integer
+total:
+type: integer
+Error:
+type: object
+required: [error]
+properties:
+error:
+type: object
+required: [code, message, status, path, request_id]
+properties:
+code:
+type: string
+example: COURSE_NOT_FOUND
+message:
+type: string
+example: Курс не существует
+status:
+type: integer
+example: 404
+path:
+type: string
+example: /api/v1/courses/
+request_id:
+type: string
+format: uuid
+example: 00000000-0000-0000-0000-000000000000
+parameters:
+Limit:
+name: limit
+in: query
+description: Количество элементов
+schema:
+type: integer
+minimum: 1
+maximum: 100
+default: 10
+Offset:
+name: offset
+in: query
+description: Смещение от начала
+schema:
+type: integer
+minimum: 0
+default: 0
+IdempotencyKey:
+name: Idempotency-Key
+in: header
+required: true
+description: Ключ идемпотентности
+schema:
+type: string
+minLength: 36
+maxLength: 36
+example: 00000000-0000-0000-0000-000000000000
+responses:
+Unauthorized:
+description: Ошибка авторизации
+content:
+application/problem+json:
+schema:
+$ref: "#/components/schemas/Error"
+examples:
+tokenMissing:
+summary: Токен отсутствует
+value:
+code: TOKEN_MISSING
+message: Токен отсутствует
+status: 401
+path: /api/v1/courses
+
+request_id: 00000000-0000-0000-0000-000000000000
+tokenExpired:
+summary: Токен истёк
+value:
+code: TOKEN_EXPIRED
+message: Токен истёк
+status: 401
+path: /api/v1/courses
+request_id: 00000000-0000-0000-0000-000000000000
+securitySchemes:
+bearerAuth:
+type: http
+scheme: bearer
+bearerFormat: JWT
+description: Keycloak JWT
+
+13. Добавьте в проект зависимость fastapi-code-generator и сгенерируйте код .
+fastapi-codegen --input openapi.yaml --output generated --output-model-type pydantic_v2.BaseModel
+
+14. Выполните коммит изменений и пуш в удалённый репозиторий
+© Михаил Романович Кисель
+
+

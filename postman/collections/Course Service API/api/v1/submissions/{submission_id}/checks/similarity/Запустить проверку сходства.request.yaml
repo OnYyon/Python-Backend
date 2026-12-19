@@ -1,0 +1,52 @@
+$kind: http-request
+description: Администратор или преподаватель курса. Запрос ставит проверку в обработку; результат доступен через GET checks.
+url: "{{baseUrl}}/api/v1/submissions/:submission_id/checks/similarity"
+method: POST
+headers:
+  - key: Idempotency-Key
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: Повтор с тем же ключом, пользователем, операцией и содержимым возвращает прежний результат. Изменение содержимого даёт 409.
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: submission_id
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Запустить проверку сходства.resources/examples
+order: 1000

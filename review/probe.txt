@@ -1,0 +1,16 @@
+Contract operations 22 missing set() extra {('get', '/service/')}
+Different status sets 22
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/_pytest/config/__init__.py:1303
+  /home/onyyon/Desktop/Prog/University/PythonLab/.venv/lib/python3.14/site-packages/_pytest/config/__init__.py:1303: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; anyio
+    self._mark_plugins_for_rewrite(hook, disable_autoload)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 0.42s
+Operations without 2xx in tests {('get', '/api/v1/courses/{course_id}')}
+empty POST 401 UNAUTHORIZED True
+empty POST 400 BAD_REQUEST True
+No token 401 UNAUTHORIZED Bearer
+Delete 204
+Replay 201 same id True GET 404

@@ -1,0 +1,62 @@
+$kind: http-request
+description: Возвращает задания курсов, доступных текущему пользователю.
+url: "{{baseUrl}}/api/v1/assignments?course_id=b2e69bef-a921-c8e9-d412-4edc7e543be9&offset=0&limit=10"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: course_id
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+  - key: offset
+    value: "0"
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "default": 0,
+            "minimum": 0
+          }
+        }
+      }
+  - key: limit
+    value: "10"
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      }
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Получить задания.resources/examples
+order: 1000

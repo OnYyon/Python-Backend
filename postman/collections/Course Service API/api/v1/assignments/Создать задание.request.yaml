@@ -1,0 +1,99 @@
+$kind: http-request
+description: Администратор или назначенный преподаватель создаёт задание в своём курсе.
+url: "{{baseUrl}}/api/v1/assignments"
+method: POST
+headers:
+  - key: Idempotency-Key
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: Повтор с тем же ключом, пользователем, операцией и содержимым возвращает прежний результат. Изменение содержимого даёт 409.
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "REST API",
+      "description": "Спроектировать API",
+      "course_id": "00000000-0000-4000-8000-000000000002",
+      "attempts_limit": 3,
+      "starts_at": "2026-09-02T00:00:00Z",
+      "ends_at": "2026-09-10T00:00:00Z"
+    }
+  $type: |-
+    {
+      "type": "object",
+      "example": {
+        "title": "REST API",
+        "description": "Спроектировать API",
+        "course_id": "00000000-0000-4000-8000-000000000002",
+        "attempts_limit": 3,
+        "starts_at": "2026-09-02T00:00:00Z",
+        "ends_at": "2026-09-10T00:00:00Z"
+      },
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "course_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "attempts_limit": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 10
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ends_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "material_url": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "course_id",
+        "attempts_limit",
+        "starts_at",
+        "ends_at"
+      ],
+      "additionalProperties": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Создать задание.resources/examples
+order: 2000

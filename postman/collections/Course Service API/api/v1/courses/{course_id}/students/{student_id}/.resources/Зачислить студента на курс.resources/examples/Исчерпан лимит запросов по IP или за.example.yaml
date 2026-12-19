@@ -1,0 +1,88 @@
+$kind: http-example
+name: Исчерпан лимит запросов по IP или запусков проверок по пользователю
+request:
+  url: "{{baseUrl}}/api/v1/courses/:course_id/students/:student_id"
+  method: POST
+  headers:
+    - key: Accept
+      value: application/problem+json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  pathVariables:
+    course_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    student_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 429
+  statusText: Too Many Requests
+  headers:
+    - key: Content-Type
+      value: application/problem+json
+    - key: Retry-After
+      value: "8659"
+      disabled: false
+      description: Секунды до следующего окна
+      $type: |-
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+  body:
+    type: json
+    content: |-
+      {
+        "type": "http://bMPrdzbxRxPJHKFqoQUVNJArcMAfPSgXq.crtkMZWHTXIOpCYWCd3T,p9y1utWYjUisXDrdIqDX",
+        "title": "string",
+        "status": 4071,
+        "code": "string",
+        "detail": "string",
+        "instance": "string",
+        "request_id": "6b34899e-d58c-a16f-03da-37c44c26f1f9"
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail",
+          "instance",
+          "request_id"
+        ]
+      }
+order: 7000

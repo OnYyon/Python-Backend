@@ -1,0 +1,39 @@
+Лабораторная работа № 4
+Тема: Архитектура приложения и паттерны проектирования
+Практический результат: Вынести бизнес-правила из маршрутов в use case, определить интерфейс репозитория,
+инфраструктурную реализацию и границу транзакции.
+1. Сравните архитектурные паттерны и выберите релевантный(-ые) для сервиса.
+MVC
+MVP
+MVVM
+Layered Architecture
+Hexagonal Architecture
+Clean Architecture
+
+2. Подумайте, какие из GoF паттернов и для чего могут быть использованы в вашем коде.
+Порождающие: Singleton Factory Method Abstract Factory Builder Prototype
+Структурные: Adapter Bridge Composite Decorator Facade Flyweight Proxy
+Поведенческие: Chain of Responsibility Command Iterator Mediator Memento Observer State Strategy
+Template Method Visitor Interpreter
+
+3. Зафиксируйте ADR в README.md .
+4. Реализуйте модули, классы и/или выполните рефакторинг в соответствии с выбранной архитектурой.
+5. Опирайтесь в процессе работы на следующие принципы:
+DRY
+KISS
+YAGNI
+APO
+GRASP
+SOLID
+BDUF
+
+ООП
+6. Убедитесь, что:
+в коде используются абстрактные классы ( abc.ABC ) и/или элементы типизации ( typing.Protocol );
+сервис можно протестировать изолированно;
+отсутствуют классы/модули комбайны ;
+есть реализация паттернов: Transactional Outbox , Unit of Work
+7. Выполните коммит изменений и пуш в удалённый репозиторий.
+© Михаил Романович Кисель
+
+

@@ -1,0 +1,96 @@
+$kind: http-request
+description: Только курсы из course_ids. Для преподавателя обязательно назначение, для студента — публикация и действующее зачисление.
+url: "{{baseUrl}}/api/v1/courses?offset=0&limit=10&sort=created_at:desc&status=COMPLETED&professor_id=b2e69bef-a921-c8e9-d412-4edc7e543be9"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  - key: offset
+    value: "0"
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "default": 0,
+            "minimum": 0
+          }
+        }
+      }
+  - key: limit
+    value: "10"
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      }
+  - key: sort
+    value: created_at:desc
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "default": "created_at:desc",
+            "pattern": "^[a-z_]+:(asc|desc)$"
+          }
+        }
+      }
+  - key: status
+    value: COMPLETED
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "COMPLETED",
+              "ARCHIVED"
+            ]
+          }
+        }
+      }
+  - key: professor_id
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Получить список курсов.resources/examples
+order: 1000

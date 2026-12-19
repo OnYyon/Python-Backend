@@ -1,0 +1,92 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/v1/submissions/:submission_id/grade"
+  method: PUT
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  pathVariables:
+    submission_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+  body:
+    type: json
+    content: |-
+      {
+        "value": 95,
+        "comment": "Хорошие примеры"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "value": 95,
+        "comment": "Хорошие примеры",
+        "id": "00000000-0000-4000-8000-000000000007",
+        "submission_id": "00000000-0000-4000-8000-000000000004",
+        "graded_by": "00000000-0000-4000-8000-000000000001",
+        "created_at": "2026-09-04T10:00:00Z",
+        "updated_at": "2026-09-04T10:00:00Z"
+      }
+    $type: |-
+      {
+        "type": "object",
+        "example": {
+          "value": 95,
+          "comment": "Хорошие примеры",
+          "id": "00000000-0000-4000-8000-000000000007",
+          "submission_id": "00000000-0000-4000-8000-000000000004",
+          "graded_by": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-04T10:00:00Z",
+          "updated_at": "2026-09-04T10:00:00Z"
+        },
+        "properties": {
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "submission_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "graded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "value",
+          "id",
+          "submission_id",
+          "graded_by",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      }
+order: 1000

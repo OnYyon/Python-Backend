@@ -6,14 +6,14 @@ Course Service сохраняет состояние в PostgreSQL 17 через
 
 ## Запуск из корня проекта
 
-Для первой установки настройте пароль PostgreSQL в .env по [инструкции](lab-08.md). Compose передаёт DATABASE_URL внутри сети и применяет миграции при запуске.
+Для первой установки настройте пароль PostgreSQL в .env по [инструкции](lab-08.md). Для демонстрации задайте DEMO_AUTH=true в .env без JWT_SECRET. Compose передаёт DATABASE_URL внутри сети и применяет миграции при запуске.
 
 ```bash
-DEMO_AUTH=true docker compose up -d --build --wait
-docker compose exec -T course-service .venv/bin/python scripts/lab05.py seed
+docker compose up -d --build --wait
+docker compose exec -T cource-service .venv/bin/python scripts/lab05.py seed
 ```
 
-[Swagger UI](http://127.0.0.1:8000/docs) принимает учебный токен через Authorize. Демо предназначено только для локального запуска. Не включайте его вместе с `JWT_SECRET`. PostgreSQL хранит данные в томе `course-data`. Команда `docker compose stop postgres` останавливает базу с сохранением данных.
+[Swagger UI](http://127.0.0.1:8000/docs) принимает учебный токен через Authorize. Демо предназначено только для локального запуска. Не включайте его вместе с `JWT_SECRET`. PostgreSQL хранит данные в томе `course-data`. Команда `docker compose stop db` останавливает базу с сохранением данных.
 
 В учебном наборе 10 опубликованных курсов с заданиями и зачислениями, одна сдача, завершённая проверка и оценка 95. Скрипт использует постоянные UUID и пропускает существующие курсы. Повторный запуск добавил 0 записей. Событие учебной проверки помечено отправленным, поэтому оно не уходит внешнему исполнителю.
 
@@ -52,10 +52,10 @@ PostgreSQL выполняет чтения в режиме REPEATABLE READ READ 
 Следующий эксперимент выполняется на учебной базе. Откат до `0001` снимает индексы. Откат до `base` удалил бы таблицы с данными.
 
 ```bash
-docker compose exec -T course-service .venv/bin/alembic current
-docker compose exec -T course-service .venv/bin/alembic downgrade 0001
-docker compose exec -T course-service .venv/bin/alembic upgrade head
-docker compose exec -T course-service .venv/bin/alembic check
+docker compose run --rm migrate .venv/bin/alembic current
+docker compose run --rm migrate .venv/bin/alembic downgrade 0001
+docker compose run --rm migrate .venv/bin/alembic upgrade head
+docker compose run --rm migrate .venv/bin/alembic check
 ```
 
 | Проверка на PostgreSQL | Курсы | Дополнительные индексы |
@@ -69,7 +69,7 @@ docker compose exec -T course-service .venv/bin/alembic check
 ## Эксперимент N+1
 
 ```bash
-docker compose exec -T course-service .venv/bin/python scripts/lab05.py measure
+docker compose exec -T cource-service .venv/bin/python scripts/lab05.py measure
 ```
 
 [Скрипт](../scripts/lab05.py) подписывается на событие `before_cursor_execute` и считает SELECT. Для каждого варианта открывается новая сессия. Сначала загружаются десять курсов, затем задания отдельным запросом для каждого курса. Во втором варианте `selectinload(CourseRow.assignments)` загружает все задания вторым запросом по списку UUID. Скрипт сравнивает наборы ID заданий по каждому курсу и завершается с ошибкой при расхождении.

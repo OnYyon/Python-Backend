@@ -1,0 +1,115 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/v1/submissions/:submission_id/checks"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  pathVariables:
+    submission_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": "d328ec41-8f0b-8822-91cc-5d3ddb114fa4",
+          "submission_id": "73cac82b-01b3-9f29-1694-a288c169b7dd",
+          "type": "SIMILARITY",
+          "status": "PASSED",
+          "created_at": "2009-04-05T19:39:50.985Z",
+          "score": 62.95131348304969,
+          "result": {
+            "key_0": 9697
+          },
+          "completed_at": "2020-07-15T00:52:55.914Z"
+        },
+        {
+          "id": "294e47fb-2e19-a87d-f34c-7e8a44fa876e",
+          "submission_id": "11b6c935-0618-df0f-b455-352f2a101a2d",
+          "type": "SIMILARITY",
+          "status": "QUEUED",
+          "created_at": "2023-08-10T13:01:41.500Z",
+          "score": 55.63781227342599,
+          "result": {
+            "key_0": 6115.689709313375,
+            "key_1": true
+          },
+          "completed_at": "1982-04-17T00:53:35.031Z"
+        }
+      ]
+    $type: |-
+      {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "example": {
+            "id": "00000000-0000-4000-8000-000000000006",
+            "submission_id": "00000000-0000-4000-8000-000000000004",
+            "type": "CODE",
+            "status": "QUEUED",
+            "created_at": "2026-09-03T10:01:00Z"
+          },
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "submission_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "CODE",
+                "SIMILARITY"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "QUEUED",
+                "RUNNING",
+                "PASSED",
+                "FAILED"
+              ]
+            },
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "result": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "completed_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "id",
+            "submission_id",
+            "type",
+            "status",
+            "created_at"
+          ]
+        }
+      }
+order: 1000

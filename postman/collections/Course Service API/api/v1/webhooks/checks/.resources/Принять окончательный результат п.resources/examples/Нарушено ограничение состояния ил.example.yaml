@@ -1,0 +1,88 @@
+$kind: http-example
+name: Нарушено ограничение состояния или операция уже выполнена
+request:
+  url: "{{baseUrl}}/api/v1/webhooks/checks"
+  method: POST
+  headers:
+    - key: X-Timestamp
+      value: string
+      disabled: false
+      description: Время отправки в секундах Unix
+    - key: X-Signature
+      value: string
+      disabled: false
+      description: sha256= и HMAC-SHA256 от X-Timestamp, точки и исходного тела в hex
+    - key: Content-Type
+      value: application/json
+    - key: Accept
+      value: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "check_id": "f4bb9568-d418-dea2-9d74-c130270ea020",
+        "passed": false,
+        "score": 38.06381452990061,
+        "result": {
+          "key_0": 5019.346476524847,
+          "key_1": "string",
+          "key_2": "string",
+          "key_3": true
+        }
+      }
+response:
+  statusCode: 409
+  statusText: Conflict
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "code": "KEY_REUSED",
+        "detail": "Ключ уже использован для другого запроса",
+        "instance": "/api/v1/courses",
+        "request_id": "00000000-0000-4000-8000-000000000008"
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail",
+          "instance",
+          "request_id"
+        ]
+      }
+order: 5000

@@ -9,15 +9,15 @@
 ```bash
 docker compose up -d --build
 docker compose ps -a
-docker compose exec -T course-service .venv/bin/python scripts/lab05.py seed
-docker compose logs -f celery-beat celery-worker
+docker compose exec -T cource-service .venv/bin/python scripts/lab05.py seed
+docker compose logs -f task_scheduler task_worker
 ```
 
-Команда seed нужна для демоданных. [Swagger](http://127.0.0.1:8000/docs) доступен на порту API_PORT, по умолчанию 8000. При изменении .env выполните docker compose up -d ещё раз. Останавливайте сервисы командой docker compose down без удаления томов.
+Команда seed нужна для демоданных. [Swagger](http://127.0.0.1:8000/docs) доступен на порту 8000. При изменении .env выполните docker compose up -d ещё раз. Останавливайте сервисы командой docker compose down без удаления томов.
 
 1. PostgreSQL и Redis проходят проверку готовности. Одноразовый контейнер migrate применяет alembic upgrade head. Его состояние Exited (0) означает успех.
-2. course-service, celery-beat и celery-worker стартуют после миграций. Они используют один образ. Внутри Docker адреса хранилищ задаёт [Compose](../docker-compose.yml). Redis DB 0 хранит кэш и лимиты, DB 1 служит брокером.
-3. [Beat](../course-service/src/infrastructure/celery/schedule.py) задаёт расписание. Оставьте один экземпляр Beat. Два контейнера [worker](../course-service/src/infrastructure/celery/app.py) слушают очереди course.maintenance и course.checks. В каждом контейнере один слот исполнения, предварительное резервирование задач Redis отключено. Для трёх параллельных исполнителей используйте `docker compose up -d --scale celery-worker=3`.
+2. cource-service, task_scheduler и task_worker стартуют после миграций. У каждого сервиса свой образ. Внутри Docker адреса хранилищ задаёт [Compose](../docker-compose.yml). Отдельный Redis cache хранит кэш и лимиты. Redis task_broker хранит очередь Celery в DB 1 и задания mock checker в DB 2.
+3. [Beat](../course-service/src/infrastructure/celery/schedule.py) задаёт расписание. Оставьте один экземпляр Beat. Два контейнера [worker](../course-service/src/infrastructure/celery/app.py) слушают очереди course.maintenance и course.checks. В каждом контейнере один слот исполнения, предварительное резервирование задач Redis отключено. Для трёх параллельных исполнителей используйте `docker compose up -d --scale task_worker=3`.
 4. FastAPI сохраняет проверку и сообщение в PostgreSQL в одной транзакции. После HTTP 202 работа продолжается независимо от API. Новый столбец dispatch_after добавляет [миграция 0003](../migrations/versions/0003_outbox_dispatch.py).
 
 ## Кэширование карточки задания
@@ -43,7 +43,7 @@ docker compose logs -f celery-beat celery-worker
 В [Swagger](http://127.0.0.1:8000/docs) авторизуйтесь как professor, возьмите id задания из GET /api/v1/assignments и дважды запросите его карточку. Проверить ключи можно из терминала.
 
 ```bash
-docker compose exec -T redis redis-cli --scan --pattern 'course:v1:assignment:*'
+docker compose exec -T cache redis-cli --scan --pattern 'course:v1:assignment:*'
 ```
 
 ## Ограничение запросов

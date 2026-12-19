@@ -1,0 +1,88 @@
+$kind: http-request
+name: Принять окончательный результат проверки
+description: ""
+url: "{{baseUrl}}/api/v1/webhooks/checks"
+method: POST
+headers:
+  - key: X-Timestamp
+    value: string
+    disabled: false
+    description: Время отправки в секундах Unix
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+  - key: X-Signature
+    value: string
+    disabled: false
+    description: sha256= и HMAC-SHA256 от X-Timestamp, точки и исходного тела в hex
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/problem+json
+body:
+  type: json
+  content: |-
+    {
+      "check_id": "f4bb9568-d418-dea2-9d74-c130270ea020",
+      "passed": false,
+      "score": 38.06381452990061,
+      "result": {
+        "key_0": 5019.346476524847,
+        "key_1": "string",
+        "key_2": "string",
+        "key_3": true
+      }
+    }
+  $type: |-
+    {
+      "type": "object",
+      "properties": {
+        "check_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "check_id",
+        "passed",
+        "score",
+        "result"
+      ],
+      "additionalProperties": false
+    }
+settings: {}
+examples: ./.resources/Принять окончательный результат п.resources/examples
+order: 1000

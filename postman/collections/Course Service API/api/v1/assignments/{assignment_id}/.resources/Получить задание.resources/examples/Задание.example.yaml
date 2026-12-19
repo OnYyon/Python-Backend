@@ -1,0 +1,108 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/v1/assignments/:assignment_id"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  pathVariables:
+    assignment_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "title": "REST API",
+        "description": "Спроектировать API",
+        "course_id": "00000000-0000-4000-8000-000000000002",
+        "attempts_limit": 3,
+        "starts_at": "2026-09-02T00:00:00Z",
+        "ends_at": "2026-09-10T00:00:00Z",
+        "id": "00000000-0000-4000-8000-000000000003",
+        "created_at": "2026-09-01T10:00:00Z",
+        "updated_at": "2026-09-01T10:00:00Z"
+      }
+    $type: |-
+      {
+        "type": "object",
+        "example": {
+          "title": "REST API",
+          "description": "Спроектировать API",
+          "course_id": "00000000-0000-4000-8000-000000000002",
+          "attempts_limit": 3,
+          "starts_at": "2026-09-02T00:00:00Z",
+          "ends_at": "2026-09-10T00:00:00Z",
+          "id": "00000000-0000-4000-8000-000000000003",
+          "created_at": "2026-09-01T10:00:00Z",
+          "updated_at": "2026-09-01T10:00:00Z"
+        },
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempts_limit": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 10
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "material_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "course_id",
+          "attempts_limit",
+          "starts_at",
+          "ends_at",
+          "id",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      }
+order: 1000

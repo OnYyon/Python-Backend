@@ -1,0 +1,155 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/v1/submissions?assignment_id=b2e69bef-a921-c8e9-d412-4edc7e543be9&student_id=b2e69bef-a921-c8e9-d412-4edc7e543be9&status=CHECKED&offset=0&limit=10"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  queryParams:
+    assignment_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    student_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    status: CHECKED
+    offset: "0"
+    limit: "10"
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "data": [
+          {
+            "assignment_id": "7175cec4-2d4b-d247-1c37-86076784a763",
+            "source_url": "http://yJzCGExvtoKNlOSRQOSgpFPlmWFILVhH.hkqrAKZAMc3jQYKS17DXVNbF5lv7mktjMRQMBU+7ypMxfPvWkH9Esbfi",
+            "source_revision": "string",
+            "id": "302fa579-d8e0-99fb-ad4f-8ea01729cf63",
+            "student_id": "07cf7fc0-aebe-8d57-f2fa-476d19b6acb2",
+            "status": "FAILED",
+            "submitted_at": "1985-08-29T01:53:27.855Z"
+          },
+          {
+            "assignment_id": "d3e437b7-9484-a68e-147d-4c9092ac526e",
+            "source_url": "https://wOwmIzEwQK.beolH.u7tU0ZWFdyU.MtzXPC,rdNpijNytgQPB",
+            "source_revision": "string",
+            "id": "70f49736-54c6-876b-6a0f-2ce874d15d61",
+            "student_id": "f4291f3a-9de0-b386-b53a-024f325538e4",
+            "status": "SUBMITTED",
+            "submitted_at": "2010-02-08T21:31:07.837Z"
+          }
+        ],
+        "pagination": {
+          "offset": 0,
+          "limit": 10,
+          "total": 1
+        }
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "example": {
+                "assignment_id": "00000000-0000-4000-8000-000000000003",
+                "source_url": "https://example.org/student/course",
+                "source_revision": "abc1234",
+                "id": "00000000-0000-4000-8000-000000000004",
+                "student_id": "00000000-0000-4000-8000-000000000005",
+                "status": "SUBMITTED",
+                "submitted_at": "2026-09-03T10:00:00Z"
+              },
+              "properties": {
+                "assignment_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "source_url": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "format": "uri"
+                },
+                "source_revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "student_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "SUBMITTED",
+                    "CHECKING",
+                    "CHECKED",
+                    "FAILED"
+                  ]
+                },
+                "submitted_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "assignment_id",
+                "source_url",
+                "source_revision",
+                "id",
+                "student_id",
+                "status",
+                "submitted_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "example": {
+              "offset": 0,
+              "limit": 10,
+              "total": 1
+            },
+            "properties": {
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "offset",
+              "limit",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ]
+      }
+order: 1000

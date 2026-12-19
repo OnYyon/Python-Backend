@@ -1,0 +1,62 @@
+$kind: http-request
+description: Администратор или преподаватель курса. Оценка является частью Course Service, но её основание может включать результаты внешних проверок.
+url: "{{baseUrl}}/api/v1/submissions/:submission_id/grade"
+method: PUT
+headers:
+  Content-Type: application/json
+  Accept: application/json
+pathVariables:
+  - key: submission_id
+    value: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    disabled: false
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+body:
+  type: json
+  content: |-
+    {
+      "value": 95,
+      "comment": "Хорошие примеры"
+    }
+  $type: |-
+    {
+      "type": "object",
+      "example": {
+        "value": 95,
+        "comment": "Хорошие примеры"
+      },
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Выставить или изменить оценку.resources/examples
+order: 2000

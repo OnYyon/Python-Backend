@@ -1,0 +1,73 @@
+$kind: http-example
+name: Токен отсутствует или недействителен
+request:
+  url: "{{baseUrl}}/api/v1/courses/:course_id/students/:student_id"
+  method: POST
+  headers:
+    - key: Accept
+      value: application/problem+json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  pathVariables:
+    course_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+    student_id: b2e69bef-a921-c8e9-d412-4edc7e543be9
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 401
+  statusText: Unauthorized
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "about:blank",
+        "title": "Unauthorized",
+        "status": 401,
+        "code": "TOKEN_MISSING",
+        "detail": "Токен отсутствует",
+        "instance": "/api/v1/courses",
+        "request_id": "00000000-0000-4000-8000-000000000008"
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail",
+          "instance",
+          "request_id"
+        ]
+      }
+order: 3000
