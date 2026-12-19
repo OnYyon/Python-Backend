@@ -1,6 +1,6 @@
 # Лабораторная № 6. Надёжные HTTP-интеграции
 
-[Задание](study/lab-06.pdf) · [Контракт](openapi.yml) · [Проверки отказов](../tests/test_lab06.py)
+[Задание](study/lab-06.pdf) · [Контракт](openapi.yml) · [Проверки отказов](../tests/unit/test_delivery.py)
 
 ## Поток данных
 
@@ -8,12 +8,12 @@ Course Service напрямую обращается по HTTP к одному �
 
 1. Преподаватель или администратор запускает проверку. После RBAC и ABAC [ChecksService](../course-service/src/services/assessment/checks.py) сохраняет запуск, статус сдачи и сообщение Outbox в одной транзакции. HTTP 202 означает постановку в очередь.
 2. [Отправитель](../course-service/src/infrastructure/checks.py) читает неподтверждённые сообщения и освобождает соединение с БД. Адаптер CheckPublisher изолирует сервисный слой от HTTP. Он отправляет POST на CHECK_QUEUE_URL с JSON полями id, submission_id, type, status, created_at. Заголовок Idempotency-Key совпадает с id запуска на всех попытках.
-3. Ответ 2xx означает, что внешний сервис взял ответственность за команду. После подтверждения отправитель заполняет published_at. Если процесс остановится до записи подтверждения, команда будет отправлена повторно. Получатель должен устранять дубли по Idempotency-Key. Запускайте один отправитель на базу.
+3. Ответ 2xx означает, что внешний сервис взял ответственность за команду. После подтверждения отправитель заполняет published_at. Если процесс остановится до записи подтверждения, команда будет отправлена повторно. Получатель должен устранять дубли по Idempotency-Key. Начиная с [лабораторной № 7](lab-07.md) отправку выполняет Celery Worker. Для неё нужны Beat, Worker и общий PostgreSQL.
 4. Внешний сервис хранит результат до получения HTTP 204 от webhook. Если ответ потерян, произошёл таймаут или вернулся 5xx, он должен повторить отправку с актуальной подписью. Course Service сам не опрашивает исполнителя. Для сохранности данных при перезапуске нужен PostgreSQL.
 
 ## Правила HTTP-клиента
 
-[Клиент](../course-service/src/infrastructure/http/resilience.py) использует httpx. Настройки читаются при запуске из окружения или .env. Все интервалы указаны в секундах.
+[Клиент](../course-service/src/infrastructure/http/resilience.py) использует httpx2. Настройки читаются при запуске из окружения или .env. Все интервалы указаны в секундах.
 
 | Переменная | По умолчанию | Поведение |
 |---|---:|---|
@@ -50,7 +50,7 @@ Course Service напрямую обращается по HTTP к одному �
 
 ```bash
 export WEBHOOK_SECRET=$(uv run --no-sync python -c 'import secrets; print(secrets.token_hex(32))')
-DEMO_AUTH=true uv run --no-sync uvicorn src.main:app --app-dir course-service &
+DEMO_AUTH=true uv run --no-sync uvicorn src.main:app --no-proxy-headers --app-dir course-service &
 ```
 
 В [Swagger](http://127.0.0.1:8000/docs) авторизуйтесь как professor. Получите submission_id через GET /api/v1/submissions. Запустите POST /api/v1/submissions/{submission_id}/checks/code с новым UUID в Idempotency-Key. Скопируйте поле id из ответа 202. В том же терминале отправьте результат дважды.
@@ -63,7 +63,7 @@ import json
 import os
 import time
 
-import httpx
+import httpx2
 
 body = json.dumps({
     "check_id": os.environ["CHECK_ID"],
@@ -81,7 +81,7 @@ headers = {
 }
 url = "http://127.0.0.1:8000/api/v1/webhooks/checks"
 for payload in (body, body, body.replace(b'"score": 95', b'"score": 94')):
-    print(httpx.post(url, content=payload, headers=headers).status_code)
+    print(httpx2.post(url, content=payload, headers=headers).status_code)
 PY
 ```
 
@@ -90,11 +90,7 @@ PY
 ## Автоматические проверки
 
 ```bash
-docker compose up -d --wait postgres
-uv run --no-sync pytest -q tests/test_lab06.py
-uv run --no-sync pytest -q --cov=course-service/src --cov-fail-under=80
+uv run --frozen pytest -q tests/unit/test_delivery.py tests/integration/test_webhook.py
 ```
 
-[Тестовый сервис](../tests/unreliable_service.py) воспроизводит GET из задания. Для проверки настоящего отправителя добавлен POST /checks с проверкой ключа. Тесты запускают Uvicorn отдельным процессом на случайном локальном порту. Сценарии включают 500, задержку, аварийное завершение обработчика, неверную длину тела, обрыв потока и остановку процесса. Не публикуйте тестовый сервер в сети.
-
-MockTransport задаёт точную последовательность 503, 429, 202 и 400 для проверки повторов и восстановления. PostgreSQL-тест отправляет два одинаковых события одновременно, перезапускает приложение и подтверждает неизменность результата при повторной доставке.
+Тест отправителя имитирует HTTP 503 и проверяет повтор с тем же ключом. Тест вебхука проверяет подпись, повторную доставку и конфликт результатов.

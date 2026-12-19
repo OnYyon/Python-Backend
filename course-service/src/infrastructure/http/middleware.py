@@ -16,6 +16,12 @@ logger = logging.getLogger(__name__)
 
 
 def problem(request: Request, error: ServiceError) -> JSONResponse:
+    headers = {}
+    if error.status == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    if error.retry_after is not None:
+        headers["Retry-After"] = str(error.retry_after)
+
     return JSONResponse(
         status_code=error.status,
         media_type="application/problem+json",
@@ -23,7 +29,7 @@ def problem(request: Request, error: ServiceError) -> JSONResponse:
             instance=str(request.url.path),
             request_id=request_id.get(),
         ),
-        headers={"WWW-Authenticate": "Bearer"} if error.status == 401 else None,
+        headers=headers,
     )
 
 

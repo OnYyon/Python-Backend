@@ -1,19 +1,23 @@
-import asyncio
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
+from redis.asyncio.retry import Retry
+from redis.backoff import NoBackoff
 from starlette.exceptions import HTTPException
 
 from src.infrastructure.auth.demo import DemoTokens
 from src.infrastructure.auth.jwt import JwtValidator
-from src.infrastructure.checks import relay_checks
 from src.infrastructure.config import Settings, get_settings
 from src.infrastructure.http.middleware import CorrelationMiddleware, problem
 from src.infrastructure.http.openapi import document_errors
+from src.infrastructure.http.rate_limit import RateLimitMiddleware
 from src.infrastructure.ports import TokenValidator
+from src.infrastructure.redis.assignments import AssignmentCache
+from src.infrastructure.redis.limits import FixedWindowLimit
 from src.models.errors import ServiceError
 from src.repository.contract import CourseRepository
 from src.repository.database.repository import SqlAlchemyRepository
@@ -39,28 +43,38 @@ def create_app(
         else:
             repository = MemoryRepository()
 
+    redis = None
+    if settings.redis_url:
+        redis = Redis.from_url(
+            settings.redis_url.get_secret_value(),
+            decode_responses=True,
+            retry=Retry(NoBackoff(), 0),
+            socket_connect_timeout=0.3,
+            socket_timeout=0.3,
+        )
+
     @asynccontextmanager
-    async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
+    async def lifespan(_application: FastAPI) -> AsyncGenerator[None]:
         async with AsyncExitStack() as stack:
+            if redis is not None:
+                stack.push_async_callback(redis.aclose)
             if engine is not None:
                 stack.push_async_callback(engine.dispose)
 
-            if settings.check_queue_url is None:
-                yield
-                return
+            yield
 
-            async with asyncio.TaskGroup() as group:
-                relay = relay_checks(application.state.repo, settings)
-                sender = group.create_task(relay)
-
-                try:
-                    yield
-                finally:
-                    sender.cancel()
-
-    app = FastAPI(**settings.app.model_dump(), version="1.3.0", lifespan=lifespan)
+    app = FastAPI(**settings.app.model_dump(), version="1.4.0", lifespan=lifespan)
     app.state.repo = repository
     app.state.settings = settings
+    app.state.assignment_cache = (
+        AssignmentCache(redis, settings.assignment_cache_ttl) if redis else None
+    )
+    app.state.check_limit = FixedWindowLimit(
+        redis,
+        settings.check_rate_limit,
+        settings.check_rate_window,
+        namespace="check-limit",
+    )
 
     if validator is None:
         if settings.jwt_secret is not None:
@@ -71,6 +85,13 @@ def create_app(
             validator = DemoTokens(app.state.repo)
 
     app.state.validator = validator
+    ip_limit = FixedWindowLimit(
+        redis,
+        settings.ip_rate_limit,
+        settings.ip_rate_window,
+        namespace="ip-limit",
+    )
+    app.add_middleware(RateLimitMiddleware, ip_limit)  # ty: ignore[invalid-argument-type]
     app.add_middleware(CorrelationMiddleware)  # ty: ignore[invalid-argument-type]
 
     @app.exception_handler(ServiceError)

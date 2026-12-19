@@ -12,6 +12,19 @@ class AppSettings(BaseModel):
 
 class Settings(BaseSettings):
     database_url: SecretStr | None = None
+    redis_url: SecretStr | None = None
+    assignment_cache_ttl: int = Field(default=60, ge=0)
+    ip_rate_limit: int = Field(default=120, ge=1)
+    ip_rate_window: int = Field(default=60, ge=1)
+    check_rate_limit: int = Field(default=10, ge=1)
+    check_rate_window: int = Field(default=60, ge=1)
+    celery_broker_url: SecretStr | None = None
+    outbox_batch_size: int = Field(default=100, ge=1, le=1000)
+    outbox_lease_seconds: int = Field(default=60, ge=1)
+    check_task_queue: str = Field(default="course.checks", min_length=1)
+    outbox_retention_days: int = Field(default=7, ge=1)
+    outbox_cleanup_interval: int = Field(default=3600, ge=1)
+
     check_queue_url: AnyHttpUrl | None = None
     check_timeout: float = Field(default=3, gt=0, allow_inf_nan=False)
     check_concurrency: int = Field(default=5, ge=1)
@@ -35,6 +48,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_file=".env",
+        env_ignore_empty=True,
         env_nested_delimiter="__",
         env_file_encoding="utf-8",
         extra="ignore",

@@ -3,7 +3,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from time import monotonic
 
-import httpx
+import httpx2
 
 from src.infrastructure.config import Settings
 
@@ -49,16 +49,21 @@ class CircuitBreaker:
 
 
 class ReliableHttp:
-    def __init__(self, client: httpx.AsyncClient, settings: Settings) -> None:
+    def __init__(
+        self,
+        client: httpx2.AsyncClient,
+        settings: Settings,
+        breaker: CircuitBreaker | None = None,
+    ) -> None:
         self.client = client
         self.settings = settings
         self.slots = asyncio.Semaphore(settings.check_concurrency)
-        self.breaker = CircuitBreaker(
+        self.breaker = breaker or CircuitBreaker(
             settings.check_failure_threshold,
             settings.check_cooldown,
         )
 
-    async def send(self, request: httpx.Request) -> httpx.Response:
+    async def send(self, request: httpx2.Request) -> httpx2.Response:
         if request.method != "GET" and not request.headers.get("Idempotency-Key"):
             raise ValueError("Retries require an idempotency key")
 
@@ -69,7 +74,9 @@ class ReliableHttp:
         response.raise_for_status()
         return response
 
-    async def _attempts(self, request: httpx.Request) -> httpx.Response:
+    async def _attempts(self, request: httpx2.Request) -> httpx2.Response:
+        failure: Exception | None = None
+
         for attempt in range(self.settings.check_retries + 1):
             if attempt:
                 await asyncio.sleep(self.settings.check_backoff * 2 ** (attempt - 1))
@@ -77,7 +84,7 @@ class ReliableHttp:
             try:
                 async with asyncio.timeout(self.settings.check_timeout):
                     response = await self.client.send(request)
-            except (TimeoutError, httpx.TransportError, httpx.DecodingError) as exc:
+            except (TimeoutError, httpx2.TransportError, httpx2.DecodingError) as exc:
                 failure = exc
             else:
                 code = response.status_code

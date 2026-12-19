@@ -144,6 +144,7 @@ class OutboxRow(Base):
     payload: Mapped[dict[str, object]] = mapped_column(JSON)
     created_at: Mapped[datetime]
     published_at: Mapped[datetime | None]
+    dispatch_after: Mapped[datetime | None]
 
 
 Index("ix_courses_professor_status", CourseRow.professor_id, CourseRow.status)

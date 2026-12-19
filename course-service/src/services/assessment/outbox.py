@@ -1,41 +1,22 @@
-"""One consumer per repository. Recipients deduplicate by run.id."""
-
-import asyncio
 from collections.abc import Awaitable, Callable
-from itertools import batched
+from uuid import UUID
 
 from src.models import CheckRun
 from src.repository.contract import CourseRepository
 
 
-async def dispatch_pending(
+async def deliver_one(
     repo: CourseRepository,
+    check_id: UUID,
     publish: Callable[[CheckRun], Awaitable[None]],
-    *,
-    concurrency: int = 1,
 ) -> None:
     async with repo.transaction(read_only=True):
-        pending = await repo.pending()
+        message = await repo.pending_check(check_id)
 
-    failures = []
-    for batch in batched(pending, concurrency, strict=False):
-        results = await asyncio.gather(
-            *(publish(run) for run in batch),
-            return_exceptions=True,
-        )
+    if message is None:
+        return
 
-        for message, result in zip(batch, results, strict=True):
-            if isinstance(result, Exception):
-                result.add_note(f"Check {message.id}")
-                failures.append(result)
-            elif isinstance(result, BaseException):
-                raise result
-            else:
-                async with repo.transaction():
-                    await repo.acknowledge(message.id)
+    await publish(message)
 
-    if len(failures) == 1:
-        raise failures[0]
-
-    if failures:
-        raise ExceptionGroup("Check delivery failures", failures)
+    async with repo.transaction():
+        await repo.acknowledge(check_id)

@@ -238,9 +238,17 @@ class SqlAlchemyRepository(CourseRepository):
         payloads = await self.session.scalars(query)
         return [CheckRun.model_validate(payload) for payload in payloads]
 
+    async def pending_check(self, check_id: UUID) -> CheckRun | None:
+        query = select(OutboxRow.payload).where(
+            OutboxRow.check_id == check_id,
+            OutboxRow.published_at.is_(None),
+        )
+        payload = await self.session.scalar(query)
+        return CheckRun.model_validate(payload) if payload is not None else None
+
     async def acknowledge(self, check_id: UUID) -> None:
         await self.session.execute(
             update(OutboxRow)
             .where(OutboxRow.check_id == check_id, OutboxRow.published_at.is_(None))
-            .values(published_at=datetime.now(UTC))
+            .values(published_at=datetime.now(UTC), dispatch_after=None)
         )

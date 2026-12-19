@@ -215,3 +215,5 @@ scripts/*
 !scripts/lab05.py
 courses.db
 courses.db-*
+*/postman/*
+!scripts/e2e.sh

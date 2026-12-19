@@ -1,0 +1,121 @@
+x-database: &database
+  DATABASE_URL: postgresql+asyncpg://course:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/courses
+
+x-runtime: &runtime
+  image: course-service/kim:20261219
+  pull_policy: never
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
+x-celery: &celery
+  CELERY_BROKER_URL: redis://redis:6379/1
+  CHECK_QUEUE_URL: ${CHECK_QUEUE_URL:-}
+  CHECK_POLL_INTERVAL: ${CHECK_POLL_INTERVAL:-5}
+  OUTBOX_CLEANUP_INTERVAL: ${OUTBOX_CLEANUP_INTERVAL:-3600}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: courses
+      POSTGRES_USER: course
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - course-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U course -d courses"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: course-service/kim:20261219
+    build: .
+    environment: *database
+    command: [".venv/bin/alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  course-service:
+    <<: *runtime
+    env_file: ${COURSE_ENV_FILE:-.env}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/service/', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    environment:
+      <<: *database
+      REDIS_URL: redis://redis:6379/0
+      DEMO_AUTH: ${DEMO_AUTH:-false}
+      JWT_SECRET: ${JWT_SECRET:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+
+  mock-checker:
+    image: course-service/kim:20261219
+    pull_policy: never
+    profiles: [mock]
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      MOCK_REDIS_URL: redis://redis:6379/2
+      MOCK_WEBHOOK_URL: http://course-service:8000/api/v1/webhooks/checks
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      MOCK_CHECKER_DELAY: ${MOCK_CHECKER_DELAY:-3}
+      MOCK_CHECKER_FAIL: ${MOCK_CHECKER_FAIL:-false}
+    command: >-
+      .venv/bin/uvicorn mock_checker.app:application --factory
+      --host 0.0.0.0 --port 8001 --no-proxy-headers
+
+  celery-worker:
+    <<: *runtime
+    environment:
+      <<: [*database, *celery]
+      OUTBOX_BATCH_SIZE: ${OUTBOX_BATCH_SIZE:-100}
+      OUTBOX_LEASE_SECONDS: ${OUTBOX_LEASE_SECONDS:-60}
+      CHECK_TIMEOUT: ${CHECK_TIMEOUT:-3}
+      CHECK_CONCURRENCY: ${CHECK_CONCURRENCY:-5}
+      CHECK_RETRIES: ${CHECK_RETRIES:-2}
+      CHECK_BACKOFF: ${CHECK_BACKOFF:-0.25}
+      CHECK_FAILURE_THRESHOLD: ${CHECK_FAILURE_THRESHOLD:-3}
+      CHECK_COOLDOWN: ${CHECK_COOLDOWN:-30}
+      OUTBOX_RETENTION_DAYS: ${OUTBOX_RETENTION_DAYS:-7}
+    deploy:
+      replicas: 2
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: >-
+      .venv/bin/celery -A src.infrastructure.celery.app worker
+      --concurrency=1 --loglevel=INFO
+
+  celery-beat:
+    <<: *runtime
+    environment: *celery
+    command: >-
+      .venv/bin/celery -A src.infrastructure.celery.app beat
+      --schedule=/tmp/course-beat --loglevel=INFO
+
+volumes:
+  course-data:
+  redis-data:

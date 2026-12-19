@@ -1,41 +1,61 @@
-import asyncio
-import os
-from collections.abc import Iterator
-from uuid import uuid4
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy.engine import URL, make_url
-from sqlalchemy.ext.asyncio import create_async_engine
-from src.infrastructure.config import Settings
-
-
-async def execute_admin(url: URL, statement: str) -> None:
-    engine = create_async_engine(url, isolation_level="AUTOCOMMIT")
-    try:
-        async with engine.connect() as connection:
-            await connection.exec_driver_sql(statement)
-    finally:
-        await engine.dispose()
+from httpx2 import AsyncClient
 
 
 @pytest.fixture
-def postgres_url() -> Iterator[str]:
-    if server := os.getenv("TEST_DATABASE_URL"):
-        admin = make_url(server)
-    else:
-        database = Settings().database_url
-        if database is None:
-            pytest.fail("Set TEST_DATABASE_URL or start PostgreSQL with the project .env")
-        admin = make_url(database.get_secret_value())
-        if admin.host not in {"127.0.0.1", "localhost", "::1"}:
-            pytest.fail("Set TEST_DATABASE_URL for a dedicated PostgreSQL test server")
+def anyio_backend() -> str:
+    return "asyncio"
 
-    if admin.drivername != "postgresql+asyncpg":
-        pytest.fail("PostgreSQL with asyncpg is required")
 
-    name = f"course_test_{uuid4().hex}"
-    asyncio.run(execute_admin(admin, f"CREATE DATABASE {name}"))
-    try:
-        yield admin.set(database=name).render_as_string(hide_password=False)
-    finally:
-        asyncio.run(execute_admin(admin, f"DROP DATABASE {name}"))
+@pytest.fixture
+async def course(api: AsyncClient) -> str:
+    api.headers["Authorization"] = "Bearer admin"
+    response = await api.post(
+        "courses",
+        headers={"Idempotency-Key": str(uuid4())},
+        json={"title": "Python", "description": "Lab 8", "professor_id": str(UUID(int=2))},
+    )
+    assert response.status_code == 201, response.text
+    return "courses/" + response.json()["id"]
+
+
+@pytest.fixture
+async def assignment(api: AsyncClient, course: str) -> str:
+    assert (await api.patch(course, json={"status": "PUBLISHED"})).status_code == 200
+    assert (await api.post(f"{course}/students/{UUID(int=3)}")).status_code == 204
+    api.headers["Authorization"] = "Bearer professor"
+    now = datetime.now(UTC)
+    response = await api.post(
+        "assignments",
+        headers={"Idempotency-Key": str(uuid4())},
+        json={
+            "course_id": course.split("/")[-1],
+            "title": "Functions",
+            "description": "Exercise",
+            "attempts_limit": 3,
+            "starts_at": (now - timedelta(hours=1)).isoformat(),
+            "ends_at": (now + timedelta(days=1)).isoformat(),
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["id"]
+
+
+@pytest.fixture
+async def submission(api: AsyncClient, assignment: str) -> str:
+    api.headers["Authorization"] = "Bearer student"
+    response = await api.post(
+        "submissions",
+        headers={"Idempotency-Key": str(uuid4())},
+        json={
+            "assignment_id": assignment,
+            "source_url": "https://example.org/python",
+            "source_revision": "abc123",
+        },
+    )
+    assert response.status_code == 201, response.text
+    api.headers["Authorization"] = "Bearer professor"
+    return "submissions/" + response.json()["id"]

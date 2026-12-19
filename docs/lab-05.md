@@ -6,14 +6,11 @@ Course Service сохраняет состояние в PostgreSQL 17 через
 
 ## Запуск из корня проекта
 
-Нужны Python 3.14, uv и Docker Compose. Для новой установки скопируйте [.env.example](../.env.example) в `.env`, замените оба `replace_me` одной случайной строкой в hex. Если файл уже есть, сохраните его настройки и добавьте только недостающие переменные. Порт по умолчанию — 55432 на localhost. При смене порта обновите и `POSTGRES_PORT`, и `DATABASE_URL`.
+Для первой установки настройте пароль PostgreSQL в .env по [инструкции](lab-08.md). Compose передаёт DATABASE_URL внутри сети и применяет миграции при запуске.
 
 ```bash
-uv sync --frozen
-docker compose up -d --wait postgres
-uv run --no-sync alembic upgrade head
-PYTHONPATH=course-service uv run --no-sync python scripts/lab05.py seed
-DEMO_AUTH=true uv run --no-sync uvicorn src.main:app --app-dir course-service --reload
+DEMO_AUTH=true docker compose up -d --build --wait
+docker compose exec -T course-service .venv/bin/python scripts/lab05.py seed
 ```
 
 [Swagger UI](http://127.0.0.1:8000/docs) принимает учебный токен через Authorize. Демо предназначено только для локального запуска. Не включайте его вместе с `JWT_SECRET`. PostgreSQL хранит данные в томе `course-data`. Команда `docker compose stop postgres` останавливает базу с сохранением данных.
@@ -46,7 +43,7 @@ DEMO_AUTH=true uv run --no-sync uvicorn src.main:app --app-dir course-service --
 
 [SqlUnitOfWork](../course-service/src/repository/database/session.py) открывает AsyncSession на один сценарий. Успешный выход фиксирует изменения. Ошибка или отмена задачи откатывает их. Нарушение ограничения и конфликт обновления преобразуются в ServiceError с HTTP 409.
 
-PostgreSQL выполняет чтения в режиме REPEATABLE READ READ ONLY. Для записи используется одна транзакционная advisory-блокировка на приложение в пределах базы. Два процесса, работающие через этот репозиторий, последовательно проверяют оставшиеся попытки и сохраняют сдачи. Цена простоты — даже независимые записи ждут друг друга. HTTP-вызовы выполняются вне транзакций. Для автоматической отправки Outbox запускайте один отправитель.
+PostgreSQL выполняет чтения в режиме REPEATABLE READ READ ONLY. Для записи используется одна транзакционная advisory-блокировка на приложение в пределах базы. Два процесса, работающие через этот репозиторий, последовательно проверяют оставшиеся попытки и сохраняют сдачи. Цена простоты — даже независимые записи ждут друг друга. HTTP-вызовы выполняются вне транзакций. Порядок запуска отправителя Outbox приведён в [лабораторной № 7](lab-07.md).
 
 ## Миграции
 
@@ -55,10 +52,10 @@ PostgreSQL выполняет чтения в режиме REPEATABLE READ READ 
 Следующий эксперимент выполняется на учебной базе. Откат до `0001` снимает индексы. Откат до `base` удалил бы таблицы с данными.
 
 ```bash
-uv run --no-sync alembic current
-uv run --no-sync alembic downgrade 0001
-uv run --no-sync alembic upgrade head
-uv run --no-sync alembic check
+docker compose exec -T course-service .venv/bin/alembic current
+docker compose exec -T course-service .venv/bin/alembic downgrade 0001
+docker compose exec -T course-service .venv/bin/alembic upgrade head
+docker compose exec -T course-service .venv/bin/alembic check
 ```
 
 | Проверка на PostgreSQL | Курсы | Дополнительные индексы |
@@ -67,12 +64,12 @@ uv run --no-sync alembic check
 | После downgrade, 0001 | 10 | 0 |
 | После upgrade, 0002 | 10 | 7 |
 
-Итоговая ревизия — `0002 (head)`. Alembic не обнаружил различий между схемой и ORM.
+В эксперименте лабораторной № 5 использовалась ревизия `0002`. В лабораторной № 7 [ревизия 0003](../migrations/versions/0003_outbox_dispatch.py) добавила поле dispatch_after для резервирования событий. Alembic не обнаружил различий между схемой и ORM.
 
 ## Эксперимент N+1
 
 ```bash
-PYTHONPATH=course-service uv run --no-sync python scripts/lab05.py measure
+docker compose exec -T course-service .venv/bin/python scripts/lab05.py measure
 ```
 
 [Скрипт](../scripts/lab05.py) подписывается на событие `before_cursor_execute` и считает SELECT. Для каждого варианта открывается новая сессия. Сначала загружаются десять курсов, затем задания отдельным запросом для каждого курса. Во втором варианте `selectinload(CourseRow.assignments)` загружает все задания вторым запросом по списку UUID. Скрипт сравнивает наборы ID заданий по каждому курсу и завершается с ошибкой при расхождении.
@@ -87,14 +84,4 @@ PYTHONPATH=course-service uv run --no-sync python scripts/lab05.py measure
 
 ## Тесты
 
-[Интеграционные тесты](../tests/test_lab05.py) используют PostgreSQL. Перед запуском настройте `.env` по инструкции выше. Для отдельного тестового сервера задайте `TEST_DATABASE_URL` в окружении процесса с драйвером `postgresql+asyncpg`. Без него тесты используют локальный сервер из `DATABASE_URL`.
-
-Пользователю PostgreSQL нужно право создавать базы данных. Для каждого SQL-теста создаётся отдельная база со случайным именем. Миграции, откаты и запись данных выполняются только в ней. После теста база удаляется.
-
-```bash
-docker compose up -d --wait postgres
-uv run --no-sync pytest -q --cov=course-service/src --cov-fail-under=80
-uv run --no-sync ruff check
-uv run --no-sync ruff format --check
-uv run --no-sync ty check
-```
+[Интеграционные тесты](../tests/integration/) запускают отдельные PostgreSQL и Redis через Testcontainers. Команды приведены в [лабораторной № 8](lab-08.md).

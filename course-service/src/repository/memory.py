@@ -177,6 +177,9 @@ class MemoryRepository(CourseRepository):
     async def pending(self) -> list[CheckRun]:
         return deepcopy(list(self.data.outbox.values()))
 
+    async def pending_check(self, check_id: UUID) -> CheckRun | None:
+        return deepcopy(self.data.outbox.get(check_id))
+
     async def acknowledge(self, check_id: UUID) -> None:
         self.data.outbox.pop(check_id, None)
 

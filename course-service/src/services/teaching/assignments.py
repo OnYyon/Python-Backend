@@ -1,6 +1,8 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from src.infrastructure.ports import AssignmentCachePort
 from src.models import Actor, Assignment, AssignmentCreate, AssignmentPatch, Page
 from src.models.errors import ServiceError
 from src.services.access import manages, visible, visible_ids
@@ -20,7 +22,10 @@ def validate_dates(item: AssignmentCreate) -> None:
         raise ServiceError(400, "INVALID_DATES", "Start must precede end")
 
 
+@dataclass
 class AssignmentsService(Service):
+    cache: AssignmentCachePort | None = None
+
     async def list_assignments(
         self,
         actor: Actor,
@@ -35,14 +40,22 @@ class AssignmentsService(Service):
             return page(items, offset, limit)
 
     async def get_assignment(self, actor: Actor, assignment_id: UUID) -> Assignment:
-        async with self.repo.transaction(read_only=True):
-            item = found(await self.repo.get_assignment(assignment_id))
-            course = await self.course(item.course_id)
+        item, token = None, None
+        if self.cache is not None:
+            item, token = await self.cache.lookup(assignment_id)
 
+        async with self.repo.transaction(read_only=True):
+            if item is None:
+                item = found(await self.repo.get_assignment(assignment_id))
+
+            course = await self.course(item.course_id)
             if not await visible(self.repo, actor, course):
                 raise ServiceError(404, "NOT_FOUND", "Assignment not found")
 
-            return item
+        if self.cache is not None and token is not None:
+            await self.cache.store(item, token)
+
+        return item
 
     async def create_assignment(
         self,
@@ -99,9 +112,15 @@ class AssignmentsService(Service):
 
             await self.repo.save_assignment(item)
 
-            return item
+        if self.cache is not None:
+            await self.cache.invalidate(assignment_id)
+
+        return item
 
     async def delete_assignment(self, actor: Actor, assignment_id: UUID) -> None:
         async with self.repo.transaction():
             await self.editable(actor, assignment_id)
             await self.repo.delete_assignment(assignment_id)
+
+        if self.cache is not None:
+            await self.cache.invalidate(assignment_id)

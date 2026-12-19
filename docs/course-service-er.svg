@@ -102,13 +102,14 @@
 <text x="10" y="239" class="key"></text><text x="74" y="239" class="field">created_at</text><text x="336" y="239" class="type" text-anchor="end">timestamptz</text>
 <text x="10" y="271" class="key"></text><text x="74" y="271" class="field">updated_at</text><text x="336" y="271" class="type" text-anchor="end">timestamptz</text>
 </g>
-<g transform="translate(1328 614)"><rect width="348" height="194" fill="#121212" stroke="#fafafa"/>
+<g transform="translate(1328 614)"><rect width="348" height="226" fill="#121212" stroke="#fafafa"/>
 <path d="M0 46H348M0 49H348" stroke="#aaa"/>
 <text x="174" y="30" class="title">outbox_events</text>
 <text x="10" y="79" class="key">PK FK</text><text x="74" y="79" class="field">check_id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
 <text x="10" y="111" class="key"></text><text x="74" y="111" class="field">payload</text><text x="336" y="111" class="type" text-anchor="end">json</text>
 <text x="10" y="143" class="key"></text><text x="74" y="143" class="field">created_at</text><text x="336" y="143" class="type" text-anchor="end">timestamptz</text>
 <text x="10" y="175" class="key"></text><text x="74" y="175" class="field">published_at</text><text x="336" y="175" class="type" text-anchor="end">timestamptz ?</text>
+<text x="10" y="207" class="key"></text><text x="74" y="207" class="field">dispatch_after</text><text x="336" y="207" class="type" text-anchor="end">timestamptz ?</text>
 </g>
 <path class="link" d="M392 210h40v32h40"/>
 <path class="link" d="M820 210h40v32h40"/>

@@ -31,6 +31,19 @@ async def authenticate(
     return await validator.validate(credentials.credentials)
 
 
+async def check_actor(request: Request, actor: CurrentActor) -> Actor:
+    retry = await request.app.state.check_limit.retry_after(str(actor.id))
+    if retry:
+        raise ServiceError(
+            429,
+            "CHECK_RATE_LIMIT",
+            "Too many check requests",
+            retry_after=retry,
+        )
+
+    return actor
+
+
 def get_courses_service(request: Request) -> CoursesService:
     return CoursesService(request.app.state.repo)
 
@@ -40,7 +53,10 @@ def get_enrollments_service(request: Request) -> EnrollmentsService:
 
 
 def get_assignments_service(request: Request) -> AssignmentsService:
-    return AssignmentsService(request.app.state.repo)
+    return AssignmentsService(
+        request.app.state.repo,
+        request.app.state.assignment_cache,
+    )
 
 
 def get_submissions_service(request: Request) -> SubmissionsService:
@@ -66,3 +82,4 @@ Offset = Annotated[int, Query(ge=0)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 IdempotencyKey = Annotated[UUID, Header(alias="Idempotency-Key")]
 Sort = Annotated[str, Query(pattern="^[a-z_]+:(asc|desc)$")]
+CheckActor = Annotated[Actor, Depends(check_actor)]
