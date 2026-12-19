@@ -11,10 +11,16 @@ class GradesService(Service):
             await self.submission(actor, submission_id)
             return found(await self.repo.get_grade(submission_id))
 
-    async def write_grade(self, actor: Actor, submission_id: UUID, data: GradeWrite) -> Grade:
+    async def write_grade(
+        self,
+        actor: Actor,
+        submission_id: UUID,
+        data: GradeWrite,
+    ) -> Grade:
         async with self.repo.transaction():
             await self.submission(actor, submission_id, write=True)
             old = await self.repo.get_grade(submission_id)
+
             now = datetime.now(UTC)
             item = Grade(
                 **data.model_dump(),
@@ -24,5 +30,7 @@ class GradesService(Service):
                 created_at=old.created_at if old else now,
                 updated_at=now,
             )
+
             await self.repo.save_grade(item)
+
             return item

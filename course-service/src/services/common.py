@@ -22,12 +22,20 @@ def found[T](value: T | None) -> T:
     return value
 
 
-def conflict(condition: bool, code: str, detail: str) -> None:
+def conflict(
+    condition: bool,
+    code: str,
+    detail: str,
+) -> None:
     if condition:
         raise ServiceError(409, code, detail)
 
 
-def page[T](items: list[T], offset: int, limit: int) -> Page[T]:
+def page[T](
+    items: list[T],
+    offset: int,
+    limit: int,
+) -> Page[T]:
     return Page(
         data=items[offset : offset + limit],
         pagination=Pagination(offset=offset, limit=limit, total=len(items)),
@@ -38,6 +46,7 @@ def updated[T: Schema](item: T, changes: Schema) -> T:
     fields = changes.model_dump(exclude_unset=True)
     if not fields:
         raise ServiceError(400, "EMPTY_PATCH", "Specify at least one field")
+
     try:
         return type(item).model_validate(
             {**item.model_dump(), **fields, "updated_at": datetime.now(UTC)}
@@ -59,14 +68,22 @@ class RequestKey[T: Schema]:
         if record is None:
             return None
         conflict(
-            record.payload != self.payload, "KEY_REUSED", "Key already used with another payload"
+            record.payload != self.payload,
+            "KEY_REUSED",
+            "Key already used with another payload",
         )
+
         return self.model.model_validate(record.response)
 
     async def save(self, repo: CourseRepository, result: T) -> T:
         await repo.save_idempotency(
-            (self.actor.id, self.operation, self.key), IdempotencyRecord(self.payload, result)
+            (self.actor.id, self.operation, self.key),
+            IdempotencyRecord(
+                self.payload,
+                result,
+            ),
         )
+
         return result
 
 
@@ -78,11 +95,16 @@ class Service:
         return found(await self.repo.get_course(course_id))
 
     async def submission(
-        self, actor: Actor, submission_id: UUID, *, write: bool = False
+        self,
+        actor: Actor,
+        submission_id: UUID,
+        *,
+        write: bool = False,
     ) -> Submission:
         item = found(await self.repo.get_submission(submission_id))
         assignment = found(await self.repo.get_assignment(item.assignment_id))
         course = await self.course(assignment.course_id)
+
         if actor.role == Role.STUDENT:
             require(
                 not write
@@ -91,4 +113,5 @@ class Service:
             )
         else:
             require(manages(actor, course))
+
         return item

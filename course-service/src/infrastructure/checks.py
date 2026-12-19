@@ -13,7 +13,11 @@ logger = logging.getLogger(__name__)
 
 
 async def send_checks(
-    repo: CourseRepository, client: httpx.AsyncClient, url: str, timeout: float, concurrency: int
+    repo: CourseRepository,
+    client: httpx.AsyncClient,
+    url: str,
+    timeout: float,
+    concurrency: int,
 ) -> None:
     async def publish(run: CheckRun) -> None:
         async with asyncio.timeout(timeout):
@@ -27,11 +31,18 @@ async def send_checks(
     await dispatch_pending(repo, publish, concurrency=concurrency)
 
 
-async def relay_checks(repo: CourseRepository, url: str, timeout: float, concurrency: int) -> None:
+async def relay_checks(
+    repo: CourseRepository,
+    url: str,
+    timeout: float,
+    concurrency: int,
+) -> None:
     async with httpx.AsyncClient(timeout=timeout) as client:
         while True:
             try:
                 await send_checks(repo, client, url, timeout, concurrency)
             except Exception:
-                logger.exception("Check delivery failed. Unconfirmed messages remain queued.")
+                logger.exception(
+                    "Check delivery failed. Unconfirmed messages remain queued.",
+                )
             await asyncio.sleep(5)

@@ -66,7 +66,10 @@ class CourseRepository(ABC):
 
     @abstractmethod
     async def list_assignments(
-        self, course_id: UUID | None = None, *, course_ids: Set[UUID] | None = None
+        self,
+        course_id: UUID | None = None,
+        *,
+        course_ids: Set[UUID] | None = None,
     ) -> list[Assignment]: ...
 
     @abstractmethod
@@ -106,7 +109,10 @@ class CourseRepository(ABC):
     async def get_check(self, check_id: UUID) -> CheckRun | None: ...
 
     @abstractmethod
-    async def list_checks(self, submission_id: UUID | None = None) -> list[CheckRun]: ...
+    async def list_checks(
+        self,
+        submission_id: UUID | None = None,
+    ) -> list[CheckRun]: ...
 
     @abstractmethod
     async def save_check(self, check: CheckRun) -> None: ...
@@ -118,7 +124,10 @@ class CourseRepository(ABC):
     async def save_grade(self, grade: Grade) -> None: ...
 
     @abstractmethod
-    async def get_idempotency(self, identity: IdempotencyIdentity) -> IdempotencyRecord | None: ...
+    async def get_idempotency(
+        self,
+        identity: IdempotencyIdentity,
+    ) -> IdempotencyRecord | None: ...
 
     @abstractmethod
     async def save_idempotency(

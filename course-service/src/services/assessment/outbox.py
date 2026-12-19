@@ -9,13 +9,21 @@ from src.repository.contract import CourseRepository
 
 
 async def dispatch_pending(
-    repo: CourseRepository, publish: Callable[[CheckRun], Awaitable[None]], *, concurrency: int = 1
+    repo: CourseRepository,
+    publish: Callable[[CheckRun], Awaitable[None]],
+    *,
+    concurrency: int = 1,
 ) -> None:
     async with repo.transaction(read_only=True):
         pending = await repo.pending()
+
     failures = []
     for batch in batched(pending, concurrency, strict=False):
-        results = await asyncio.gather(*(publish(run) for run in batch), return_exceptions=True)
+        results = await asyncio.gather(
+            *(publish(run) for run in batch),
+            return_exceptions=True,
+        )
+
         for message, result in zip(batch, results, strict=True):
             if isinstance(result, Exception):
                 result.add_note(f"Check {message.id}")
@@ -25,7 +33,9 @@ async def dispatch_pending(
             else:
                 async with repo.transaction():
                     await repo.acknowledge(message.id)
+
     if len(failures) == 1:
         raise failures[0]
+
     if failures:
         raise ExceptionGroup("Check delivery failures", failures)

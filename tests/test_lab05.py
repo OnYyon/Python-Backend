@@ -1,9 +1,8 @@
-"""SQLite by default. TEST_DATABASE_URL may point to a dedicated empty PostgreSQL database."""
-
 import asyncio
 import os
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from uuid import uuid4
 
@@ -11,6 +10,8 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 from sqlalchemy import inspect
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.ext.asyncio import create_async_engine
 from src.app import create_app
 from src.infrastructure.auth.demo import DemoTokens
 from src.infrastructure.config import Settings
@@ -25,6 +26,38 @@ from src.services.teaching.courses import CoursesService
 from test_lab04 import prepare
 
 
+async def execute_admin(url: URL, statement: str) -> None:
+    engine = create_async_engine(url, isolation_level="AUTOCOMMIT")
+    try:
+        async with engine.connect() as connection:
+            await connection.exec_driver_sql(statement)
+    finally:
+        await engine.dispose()
+
+
+@pytest.fixture
+def postgres_url() -> Iterator[str]:
+    if server := os.getenv("TEST_DATABASE_URL"):
+        admin = make_url(server)
+    else:
+        database = Settings().database_url
+        if database is None:
+            pytest.fail("Set TEST_DATABASE_URL or start PostgreSQL with the project .env")
+        admin = make_url(database.get_secret_value())
+        if admin.host not in {"127.0.0.1", "localhost", "::1"}:
+            pytest.fail("Set TEST_DATABASE_URL for a dedicated PostgreSQL test server")
+
+    if admin.drivername != "postgresql+asyncpg":
+        pytest.fail("PostgreSQL with asyncpg is required")
+
+    name = f"lab05_test_{uuid4().hex}"
+    asyncio.run(execute_admin(admin, f"CREATE DATABASE {name}"))
+    try:
+        yield admin.set(database=name).render_as_string(hide_password=False)
+    finally:
+        asyncio.run(execute_admin(admin, f"DROP DATABASE {name}"))
+
+
 def migrate(url: str, *args: str) -> None:
     subprocess.run(
         [sys.executable, "-m", "alembic", *args],
@@ -34,11 +67,10 @@ def migrate(url: str, *args: str) -> None:
     )
 
 
-def test_migration_round_trip(tmp_path: Path) -> None:
-    url = f"sqlite+aiosqlite:///{tmp_path}/revisions.db"
+def test_migration_round_trip(postgres_url: str) -> None:
 
     async def indexes() -> set[str]:
-        engine = create_engine(url)
+        engine = create_engine(postgres_url)
         try:
             async with engine.connect() as conn:
                 return await conn.run_sync(
@@ -47,19 +79,18 @@ def test_migration_round_trip(tmp_path: Path) -> None:
         finally:
             await engine.dispose()
 
-    migrate(url, "upgrade", "head")
+    migrate(postgres_url, "upgrade", "head")
     assert "ix_assignments_course" in asyncio.run(indexes())
-    migrate(url, "downgrade", "0001")
+    migrate(postgres_url, "downgrade", "0001")
     assert "ix_assignments_course" not in asyncio.run(indexes())
-    migrate(url, "upgrade", "head")
-    migrate(url, "check")
+    migrate(postgres_url, "upgrade", "head")
+    migrate(postgres_url, "check")
 
 
-def test_sql_scenarios(tmp_path: Path) -> None:
-    url = os.getenv("TEST_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path}/service.db")
-    migrate(url, "upgrade", "head")
+def test_sql_scenarios(postgres_url: str) -> None:
+    migrate(postgres_url, "upgrade", "head")
     config = Settings(
-        demo_auth=True, jwt_secret=None, check_queue_url=None, database_url=SecretStr(url)
+        demo_auth=True, jwt_secret=None, check_queue_url=None, database_url=SecretStr(postgres_url)
     )
 
     async def scenario() -> None:
@@ -120,7 +151,7 @@ def test_sql_scenarios(tmp_path: Path) -> None:
             assert first.id == revised.id
             key = uuid4()
             run, _ = await ChecksService(repo).start_check(admin, sid, CheckType.CODE, key)
-        # New engine and application. All snapshots and the pending message must survive.
+
         app = create_app(config)
         async with app.router.lifespan_context(app):
             repo = app.state.repo
@@ -145,12 +176,11 @@ def test_sql_scenarios(tmp_path: Path) -> None:
     asyncio.run(scenario())
 
 
-def test_independent_sessions(tmp_path: Path) -> None:
-    url = os.getenv("TEST_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path}/concurrent.db")
-    migrate(url, "upgrade", "head")
+def test_independent_sessions(postgres_url: str) -> None:
+    migrate(postgres_url, "upgrade", "head")
 
     async def scenario() -> None:
-        engines = [create_engine(url), create_engine(url)]
+        engines = [create_engine(postgres_url), create_engine(postgres_url)]
         repos = [SqlAlchemyRepository(e) for e in engines]
         try:
             key = uuid4()

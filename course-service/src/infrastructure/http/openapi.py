@@ -16,15 +16,19 @@ def _contract() -> dict:
 def document_errors(app: FastAPI) -> None:
     schema = app.openapi()
     contract = _contract()
-    schema["components"]["schemas"]["Error"] = contract["components"]["schemas"]["Error"]
-    schema["components"]["responses"] = contract["components"]["responses"]
+    components = contract["components"]
+
+    schema["components"]["schemas"]["Error"] = components["schemas"]["Error"]
+    schema["components"]["responses"] = components["responses"]
+
     for path, methods in schema["paths"].items():
         if path not in contract["paths"]:
             continue
+
         for method, operation in methods.items():
             responses = operation["responses"]
-            # RequestValidationError is mapped to HTTP 400 by the application.
             responses.pop("422", None)
+
             for code, response in contract["paths"][path][method]["responses"].items():
                 if int(code) >= 400:
                     responses[code] = response

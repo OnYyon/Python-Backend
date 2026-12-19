@@ -6,12 +6,6 @@ from http import HTTPStatus
 
 @dataclass
 class ServiceError(Exception):
-    """Raise with the required fields; the HTTP boundary adds request context.
-
-    Example: raise ServiceError(status=409, code="COURSE_IN_USE", detail="Course is in use")
-    No separate exception subclasses are needed for individual error cases.
-    """
-
     status: int
     code: str
     detail: str

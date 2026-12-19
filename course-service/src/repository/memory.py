@@ -8,7 +8,11 @@ from types import TracebackType
 from uuid import UUID
 
 from src.models import Assignment, CheckRun, Course, CourseStatus, Grade, Submission
-from src.repository.contract import CourseRepository, IdempotencyIdentity, IdempotencyRecord
+from src.repository.contract import (
+    CourseRepository,
+    IdempotencyIdentity,
+    IdempotencyRecord,
+)
 
 
 @dataclass
@@ -19,7 +23,9 @@ class State:
     submissions: dict[UUID, Submission] = field(default_factory=dict)
     checks: dict[UUID, CheckRun] = field(default_factory=dict)
     grades: dict[UUID, Grade] = field(default_factory=dict)
-    responses: dict[IdempotencyIdentity, IdempotencyRecord] = field(default_factory=dict)
+    responses: dict[IdempotencyIdentity, IdempotencyRecord] = field(
+        default_factory=dict,
+    )
     outbox: dict[UUID, CheckRun] = field(default_factory=dict)
 
 
@@ -31,6 +37,7 @@ class MemoryUnitOfWork:
         repo = self.repo
         if repo.owner is asyncio.current_task():
             raise RuntimeError("Nested transactions are unsupported")
+
         await repo.lock.acquire()
         try:
             self.snapshot = deepcopy(repo.state)
@@ -47,6 +54,7 @@ class MemoryUnitOfWork:
     ) -> None:
         if exc_type is not None:
             self.repo.state = self.snapshot
+
         self.repo.owner = None
         self.repo.lock.release()
 
@@ -61,10 +69,11 @@ class MemoryRepository(CourseRepository):
     def data(self) -> State:
         if self.owner is not asyncio.current_task():
             raise RuntimeError("Persistence requires a transaction")
+
         return self.state
 
     def transaction(self, *, read_only: bool = False) -> MemoryUnitOfWork:
-        del read_only  # The in-memory adapter serializes all transactions.
+        del read_only
         return MemoryUnitOfWork(self)
 
     async def list_courses(
@@ -81,7 +90,11 @@ class MemoryRepository(CourseRepository):
                 for c in self.data.courses.values()
                 if (course_ids is None or c.id in course_ids)
                 and (professor_id is None or c.professor_id == professor_id)
-                and (student_id is None or student_id in self.data.enrollments.get(c.id, []))
+                and (
+                    student_id is None
+                    or student_id
+                    in self.data.enrollments.get(c.id, [],)
+                )
                 and (status is None or c.status == status)
             ]
         )
@@ -91,7 +104,10 @@ class MemoryRepository(CourseRepository):
         self.data.enrollments.pop(course_id, None)
 
     async def list_assignments(
-        self, course_id: UUID | None = None, *, course_ids: Set[UUID] | None = None
+        self,
+        course_id: UUID | None = None,
+        *,
+        course_ids: Set[UUID] | None = None,
     ) -> list[Assignment]:
         return deepcopy(
             [
@@ -146,11 +162,16 @@ class MemoryRepository(CourseRepository):
             ]
         )
 
-    async def get_idempotency(self, identity: IdempotencyIdentity) -> IdempotencyRecord | None:
+    async def get_idempotency(
+        self,
+        identity: IdempotencyIdentity,
+    ) -> IdempotencyRecord | None:
         return deepcopy(self.data.responses.get(identity))
 
     async def save_idempotency(
-        self, identity: IdempotencyIdentity, record: IdempotencyRecord
+        self,
+        identity: IdempotencyIdentity,
+        record: IdempotencyRecord,
     ) -> None:
         self.data.responses[identity] = deepcopy(record)
 

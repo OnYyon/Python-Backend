@@ -19,10 +19,22 @@ async def submissions(
     offset: Offset = 0,
     limit: Limit = 10,
 ) -> Page[Submission]:
-    return await service.list_submissions(actor, assignment_id, student_id, status, offset, limit)
+    return await service.list_submissions(
+        actor,
+        assignment_id,
+        student_id,
+        status,
+        offset,
+        limit,
+    )
 
 
-@router.post("/submissions", tags=["Submissions"], response_model=Submission, status_code=201)
+@router.post(
+    "/submissions",
+    tags=["Submissions"],
+    response_model=Submission,
+    status_code=201,
+)
 async def create_submission(
     service: Service,
     actor: CurrentActor,
@@ -32,7 +44,11 @@ async def create_submission(
     return await service.create_submission(actor, data, key)
 
 
-@router.get("/submissions/{submission_id}", tags=["Submissions"], response_model=Submission)
+@router.get(
+    "/submissions/{submission_id}",
+    tags=["Submissions"],
+    response_model=Submission,
+)
 async def submission(
     submission_id: UUID,
     service: Service,

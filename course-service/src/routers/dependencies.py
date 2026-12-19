@@ -18,13 +18,16 @@ bearer = HTTPBearer(auto_error=False)
 
 
 async def authenticate(
-    request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> Actor:
     validator: TokenValidator | None = request.app.state.validator
+
     if credentials is None:
         raise ServiceError(401, "TOKEN_MISSING", "Bearer token required")
     if validator is None:
         raise ServiceError(401, "TOKEN_INVALID", "Token validation unavailable")
+
     return await validator.validate(credentials.credentials)
 
 

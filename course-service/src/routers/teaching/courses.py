@@ -2,7 +2,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Response
 
-from src.models import Course, CourseCreate, CoursePatch, CourseStatus, CourseUpdate, Page
+from src.models import (
+    Course,
+    CourseCreate,
+    CoursePatch,
+    CourseStatus,
+    CourseUpdate,
+    Page,
+)
 from src.routers.dependencies import CoursesDependency as Service
 from src.routers.dependencies import CurrentActor, IdempotencyKey, Limit, Offset, Sort
 
@@ -70,6 +77,10 @@ async def put_course(
     tags=["Courses"],
     status_code=204,
 )
-async def delete_course(service: Service, actor: CurrentActor, course_id: UUID) -> Response:
+async def delete_course(
+    service: Service,
+    actor: CurrentActor,
+    course_id: UUID,
+) -> Response:
     await service.delete_course(actor, course_id)
     return Response(status_code=204)

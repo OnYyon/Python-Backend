@@ -44,9 +44,11 @@ def create_app(
         async with AsyncExitStack() as stack:
             if engine is not None:
                 stack.push_async_callback(engine.dispose)
+
             if settings.check_queue_url is None:
                 yield
                 return
+
             async with asyncio.TaskGroup() as group:
                 sender = group.create_task(
                     relay_checks(
@@ -56,6 +58,7 @@ def create_app(
                         settings.check_concurrency,
                     )
                 )
+
                 try:
                     yield
                 finally:
@@ -63,6 +66,7 @@ def create_app(
 
     app = FastAPI(**settings.app.model_dump(), version="1.2.0", lifespan=lifespan)
     app.state.repo = repository
+
     if validator is None:
         if settings.jwt_secret is not None:
             validator = JwtValidator(
@@ -70,6 +74,7 @@ def create_app(
             )
         elif settings.demo_auth:
             validator = DemoTokens(app.state.repo)
+
     app.state.validator = validator
     app.add_middleware(CorrelationMiddleware)  # ty: ignore[invalid-argument-type]
 
@@ -78,16 +83,33 @@ def create_app(
         return problem(request, exc)
 
     @app.exception_handler(RequestValidationError)
-    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
-        details = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+    async def validation_error(
+        request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        messages = []
+        for error in exc.errors():
+            location = ".".join(map(str, error["loc"]))
+            messages.append(f"{location}: {error['msg']}")
+        details = "; ".join(messages)
+
         return problem(request, ServiceError(400, "BAD_REQUEST", details))
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
-        return problem(request, ServiceError(exc.status_code, "HTTP_ERROR", str(exc.detail)))
+        return problem(
+            request,
+            ServiceError(
+                exc.status_code,
+                "HTTP_ERROR",
+                str(exc.detail),
+            ),
+        )
 
     for api_router in routers if routers is not None else (router,):
         app.include_router(api_router)
+
     if routers is None:
         document_errors(app)
+
     return app

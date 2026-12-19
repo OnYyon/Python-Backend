@@ -13,9 +13,14 @@ def manages(actor: Actor, course: Course) -> bool:
     )
 
 
-async def visible(repo: CourseRepository, actor: Actor, course: Course) -> bool:
+async def visible(
+    repo: CourseRepository,
+    actor: Actor,
+    course: Course,
+) -> bool:
     if actor.role != Role.STUDENT:
         return manages(actor, course)
+
     return (
         course.id in actor.course_ids
         and course.status == CourseStatus.PUBLISHED

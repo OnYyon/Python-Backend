@@ -4,7 +4,15 @@ from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, MetaData, String
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    String,
+)
 from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -30,7 +38,10 @@ class Timestamped:
 class CourseRow(Timestamped, Base):
     __tablename__ = "courses"
     __table_args__ = (
-        CheckConstraint("status IN ('DRAFT','PUBLISHED','COMPLETED','ARCHIVED')", name="status"),
+        CheckConstraint(
+            "status IN ('DRAFT','PUBLISHED','COMPLETED','ARCHIVED')",
+            name="status",
+        ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True)
     professor_id: Mapped[UUID]
@@ -69,7 +80,10 @@ class AssignmentRow(Timestamped, Base):
 class SubmissionRow(Base):
     __tablename__ = "submissions"
     __table_args__ = (
-        CheckConstraint("status IN ('SUBMITTED','CHECKING','CHECKED','FAILED')", name="status"),
+        CheckConstraint(
+            "status IN ('SUBMITTED','CHECKING','CHECKED','FAILED')",
+            name="status",
+        ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True)
     assignment_id: Mapped[UUID] = mapped_column(ForeignKey("assignments.id"))
@@ -87,7 +101,10 @@ class CheckRow(Base):
     __table_args__ = (
         CheckConstraint("score BETWEEN 0 AND 100", name="score"),
         CheckConstraint("type IN ('CODE','SIMILARITY')", name="type"),
-        CheckConstraint("status IN ('QUEUED','RUNNING','PASSED','FAILED')", name="status"),
+        CheckConstraint(
+            "status IN ('QUEUED','RUNNING','PASSED','FAILED')",
+            name="status",
+        ),
     )
     id: Mapped[UUID] = mapped_column(primary_key=True)
     submission_id: Mapped[UUID] = mapped_column(ForeignKey("submissions.id"))
@@ -103,7 +120,10 @@ class GradeRow(Timestamped, Base):
     __tablename__ = "grades"
     __table_args__ = (CheckConstraint("value BETWEEN 0 AND 100", name="score"),)
     id: Mapped[UUID] = mapped_column(primary_key=True)
-    submission_id: Mapped[UUID] = mapped_column(ForeignKey("submissions.id"), unique=True)
+    submission_id: Mapped[UUID] = mapped_column(
+        ForeignKey("submissions.id"),
+        unique=True,
+    )
     graded_by: Mapped[UUID]
     value: Mapped[float]
     comment: Mapped[str] = mapped_column(String(4096))
@@ -128,7 +148,11 @@ class OutboxRow(Base):
 
 Index("ix_courses_professor_status", CourseRow.professor_id, CourseRow.status)
 Index("ix_assignments_course", AssignmentRow.course_id)
-Index("ix_enrollments_student_course", EnrollmentRow.student_id, EnrollmentRow.course_id)
+Index(
+    "ix_enrollments_student_course",
+    EnrollmentRow.student_id,
+    EnrollmentRow.course_id,
+)
 Index("ix_submissions_attempts", SubmissionRow.assignment_id, SubmissionRow.student_id)
 Index("ix_submissions_student", SubmissionRow.student_id)
 Index("ix_checks_submission", CheckRow.submission_id)

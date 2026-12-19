@@ -9,7 +9,11 @@ from src.routers.dependencies import EnrollmentsDependency as Service
 router = APIRouter(prefix="/api/v1")
 
 
-@router.get("/courses/{course_id}/students", tags=["Enrollments"], response_model=Page[Student])
+@router.get(
+    "/courses/{course_id}/students",
+    tags=["Enrollments"],
+    response_model=Page[Student],
+)
 async def students(
     course_id: UUID,
     service: Service,
@@ -35,7 +39,11 @@ async def enroll(
     return Response(status_code=204)
 
 
-@router.delete("/courses/{course_id}/students/{student_id}", tags=["Enrollments"], status_code=204)
+@router.delete(
+    "/courses/{course_id}/students/{student_id}",
+    tags=["Enrollments"],
+    status_code=204,
+)
 async def unenroll(
     student_id: UUID,
     course_id: UUID,

@@ -8,7 +8,12 @@ from src.models.errors import ServiceError
 
 
 class JwtValidator:
-    def __init__(self, secret: SecretStr, issuer: str, audience: str) -> None:
+    def __init__(
+        self,
+        secret: SecretStr,
+        issuer: str,
+        audience: str,
+    ) -> None:
         self.secret = secret
         self.issuer = issuer
         self.audience = audience
@@ -23,13 +28,24 @@ class JwtValidator:
                 audience=self.audience,
                 options={"require": ["sub", "role", "course_ids", "exp", "iss", "aud"]},
             )
+
             if not isinstance(claims["sub"], str):
                 raise ValueError("Invalid subject")
+
             grants = claims["course_ids"]
-            if not isinstance(grants, list) or not all(isinstance(uid, str) for uid in grants):
+            if not isinstance(grants, list):
                 raise ValueError("Invalid course_ids")
+            if not all(isinstance(uid, str) for uid in grants):
+                raise ValueError("Invalid course_ids")
+
             return Actor(
-                UUID(claims["sub"]), Role(claims["role"]), frozenset(UUID(uid) for uid in grants)
+                UUID(claims["sub"]),
+                Role(claims["role"]),
+                frozenset(UUID(uid) for uid in grants),
             )
         except (jwt.InvalidTokenError, ValueError, TypeError, OverflowError) as exc:
-            raise ServiceError(401, "TOKEN_INVALID", "Invalid or expired token") from exc
+            raise ServiceError(
+                401,
+                "TOKEN_INVALID",
+                "Invalid or expired token",
+            ) from exc

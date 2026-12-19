@@ -16,7 +16,6 @@ from src.repository.contract import (
 )
 from src.repository.database.models import (
     AssignmentRow,
-    Base,
     CheckRow,
     CourseRow,
     EnrollmentRow,
@@ -30,20 +29,14 @@ from src.repository.database.session import SqlUnitOfWork
 
 def _values(item: Schema) -> dict[str, object]:
     values = item.model_dump()
+
     for key, value in values.items():
         if isinstance(value, Url):
             values[key] = str(value)
         elif isinstance(value, datetime):
             values[key] = value.astimezone(UTC)
+
     return values
-
-
-def _dto[T: Schema](model: type[T], row: Base) -> T:
-    values = {name: getattr(row, name) for name in model.model_fields}
-    for key, value in values.items():
-        if isinstance(value, datetime) and value.tzinfo is None:
-            values[key] = value.replace(tzinfo=UTC)
-    return model.model_validate(values)
 
 
 class SqlAlchemyRepository(CourseRepository):
@@ -59,7 +52,7 @@ class SqlAlchemyRepository(CourseRepository):
 
     async def get_course(self, course_id: UUID) -> Course | None:
         row = await self.session.get(CourseRow, course_id)
-        return _dto(Course, row) if row else None
+        return Course.model_validate(row) if row else None
 
     async def list_courses(
         self,
@@ -70,16 +63,19 @@ class SqlAlchemyRepository(CourseRepository):
         status: CourseStatus | None = None,
     ) -> list[Course]:
         query = select(CourseRow)
+
         if course_ids is not None:
             query = query.where(CourseRow.id.in_(course_ids))
         if professor_id is not None:
             query = query.where(CourseRow.professor_id == professor_id)
         if student_id is not None:
-            query = query.where(CourseRow.enrollments.any(EnrollmentRow.student_id == student_id))
+            enrolled = CourseRow.enrollments.any(EnrollmentRow.student_id == student_id)
+            query = query.where(enrolled)
         if status is not None:
             query = query.where(CourseRow.status == status)
+
         rows = await self.session.scalars(query.order_by(CourseRow.id))
-        return [_dto(Course, row) for row in rows]
+        return [Course.model_validate(row) for row in rows]
 
     async def save_course(self, course: Course) -> None:
         await self.session.merge(CourseRow(**_values(course)))
@@ -89,26 +85,32 @@ class SqlAlchemyRepository(CourseRepository):
 
     async def get_assignment(self, assignment_id: UUID) -> Assignment | None:
         row = await self.session.get(AssignmentRow, assignment_id)
-        return _dto(Assignment, row) if row else None
+        return Assignment.model_validate(row) if row else None
 
     async def list_assignments(
-        self, course_id: UUID | None = None, *, course_ids: Set[UUID] | None = None
+        self,
+        course_id: UUID | None = None,
+        *,
+        course_ids: Set[UUID] | None = None,
     ) -> list[Assignment]:
         query = select(AssignmentRow)
+
         if course_id is not None:
             query = query.where(AssignmentRow.course_id == course_id)
         if course_ids is not None:
             query = query.where(AssignmentRow.course_id.in_(course_ids))
+
         rows = await self.session.scalars(
             query.order_by(AssignmentRow.created_at, AssignmentRow.id)
         )
-        return [_dto(Assignment, row) for row in rows]
+        return [Assignment.model_validate(row) for row in rows]
 
     async def save_assignment(self, assignment: Assignment) -> None:
         await self.session.merge(AssignmentRow(**_values(assignment)))
 
     async def delete_assignment(self, assignment_id: UUID) -> None:
-        await self.session.execute(delete(AssignmentRow).where(AssignmentRow.id == assignment_id))
+        query = delete(AssignmentRow).where(AssignmentRow.id == assignment_id)
+        await self.session.execute(query)
 
     async def list_student_ids(self, course_id: UUID) -> list[UUID]:
         query = (
@@ -119,7 +121,8 @@ class SqlAlchemyRepository(CourseRepository):
         return list(await self.session.scalars(query))
 
     async def is_enrolled(self, course_id: UUID, student_id: UUID) -> bool:
-        return await self.session.get(EnrollmentRow, (course_id, student_id)) is not None
+        enrollment = await self.session.get(EnrollmentRow, (course_id, student_id))
+        return enrollment is not None
 
     async def add_enrollment(self, course_id: UUID, student_id: UUID) -> None:
         self.session.add(EnrollmentRow(course_id=course_id, student_id=student_id))
@@ -128,13 +131,14 @@ class SqlAlchemyRepository(CourseRepository):
     async def remove_enrollment(self, course_id: UUID, student_id: UUID) -> None:
         await self.session.execute(
             delete(EnrollmentRow).where(
-                EnrollmentRow.course_id == course_id, EnrollmentRow.student_id == student_id
+                EnrollmentRow.course_id == course_id,
+                EnrollmentRow.student_id == student_id,
             )
         )
 
     async def get_submission(self, submission_id: UUID) -> Submission | None:
         row = await self.session.get(SubmissionRow, submission_id)
-        return _dto(Submission, row) if row else None
+        return Submission.model_validate(row) if row else None
 
     async def list_submissions(
         self,
@@ -144,30 +148,37 @@ class SqlAlchemyRepository(CourseRepository):
         course_ids: Set[UUID] | None = None,
     ) -> list[Submission]:
         query = select(SubmissionRow)
+
         if assignment_id is not None:
             query = query.where(SubmissionRow.assignment_id == assignment_id)
         if student_id is not None:
             query = query.where(SubmissionRow.student_id == student_id)
         if course_ids is not None:
-            query = query.join(AssignmentRow).where(AssignmentRow.course_id.in_(course_ids))
+            query = query.join(AssignmentRow).where(
+                AssignmentRow.course_id.in_(course_ids),
+            )
+
         rows = await self.session.scalars(
             query.order_by(SubmissionRow.submitted_at, SubmissionRow.id)
         )
-        return [_dto(Submission, row) for row in rows]
+        return [Submission.model_validate(row) for row in rows]
 
     async def save_submission(self, submission: Submission) -> None:
         await self.session.merge(SubmissionRow(**_values(submission)))
 
     async def get_check(self, check_id: UUID) -> CheckRun | None:
         row = await self.session.get(CheckRow, check_id)
-        return _dto(CheckRun, row) if row else None
+        return CheckRun.model_validate(row) if row else None
 
     async def list_checks(self, submission_id: UUID | None = None) -> list[CheckRun]:
         query = select(CheckRow)
+
         if submission_id is not None:
             query = query.where(CheckRow.submission_id == submission_id)
-        rows = await self.session.scalars(query.order_by(CheckRow.created_at, CheckRow.id))
-        return [_dto(CheckRun, row) for row in rows]
+
+        query = query.order_by(CheckRow.created_at, CheckRow.id)
+        rows = await self.session.scalars(query)
+        return [CheckRun.model_validate(row) for row in rows]
 
     async def save_check(self, check: CheckRun) -> None:
         await self.session.merge(CheckRow(**_values(check)))
@@ -177,21 +188,27 @@ class SqlAlchemyRepository(CourseRepository):
         row = await self.session.scalar(
             select(GradeRow).where(GradeRow.submission_id == submission_id)
         )
-        return _dto(Grade, row) if row else None
+        return Grade.model_validate(row) if row else None
 
     async def save_grade(self, grade: Grade) -> None:
         await self.session.merge(GradeRow(**_values(grade)))
 
-    async def get_idempotency(self, identity: IdempotencyIdentity) -> IdempotencyRecord | None:
+    async def get_idempotency(
+        self,
+        identity: IdempotencyIdentity,
+    ) -> IdempotencyRecord | None:
         row = await self.session.get(IdempotencyRow, identity)
         return IdempotencyRecord(row.payload, row.response) if row else None
 
     async def save_idempotency(
-        self, identity: IdempotencyIdentity, record: IdempotencyRecord
+        self,
+        identity: IdempotencyIdentity,
+        record: IdempotencyRecord,
     ) -> None:
         actor, operation, key = identity
         if not isinstance(record.response, Schema):
             raise TypeError("Expected a response schema")
+
         self.session.add(
             IdempotencyRow(
                 actor_id=actor,
@@ -217,7 +234,9 @@ class SqlAlchemyRepository(CourseRepository):
             .where(OutboxRow.published_at.is_(None))
             .order_by(OutboxRow.created_at, OutboxRow.check_id)
         )
-        return [CheckRun.model_validate(payload) for payload in await self.session.scalars(query)]
+
+        payloads = await self.session.scalars(query)
+        return [CheckRun.model_validate(payload) for payload in payloads]
 
     async def acknowledge(self, check_id: UUID) -> None:
         await self.session.execute(

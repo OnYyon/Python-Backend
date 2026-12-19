@@ -26,29 +26,57 @@ class SubmissionsService(Service):
         if actor.role == Role.STUDENT:
             require(student_id is None or student_id == actor.id)
             student_id = actor.id
+
         async with self.repo.transaction(read_only=True):
             courses = await visible_ids(self.repo, actor)
-            items = await self.repo.list_submissions(assignment_id, student_id, course_ids=courses)
+            items = await self.repo.list_submissions(
+                assignment_id,
+                student_id,
+                course_ids=courses,
+            )
+
             if status is not None:
                 items = [s for s in items if s.status == status]
+
             return page(items, offset, limit)
 
     async def create_submission(
-        self, actor: Actor, data: SubmissionCreate, key: UUID
+        self,
+        actor: Actor,
+        data: SubmissionCreate,
+        key: UUID,
     ) -> Submission:
         require(actor.role == Role.STUDENT)
-        request = RequestKey(actor, "submission", key, data.model_dump_json(), Submission)
+        request = RequestKey(
+            actor,
+            "submission",
+            key,
+            data.model_dump_json(),
+            Submission,
+        )
+
         async with self.repo.transaction():
             task = found(await self.repo.get_assignment(data.assignment_id))
-            require(await visible(self.repo, actor, await self.course(task.course_id)))
+            course = await self.course(task.course_id)
+            require(await visible(self.repo, actor, course))
+
             if previous := await request.replay(self.repo):
                 return previous
+
             now = datetime.now(UTC)
             conflict(
-                not task.starts_at <= now < task.ends_at, "CLOSED", "Outside submission window"
+                not task.starts_at <= now < task.ends_at,
+                "CLOSED",
+                "Outside submission window",
             )
+
             attempts = await self.repo.list_submissions(task.id, actor.id)
-            conflict(len(attempts) >= task.attempts_limit, "ATTEMPTS_EXHAUSTED", "No attempts left")
+            conflict(
+                len(attempts) >= task.attempts_limit,
+                "ATTEMPTS_EXHAUSTED",
+                "No attempts left",
+            )
+
             item = Submission(
                 **data.model_dump(),
                 id=uuid4(),
@@ -56,6 +84,7 @@ class SubmissionsService(Service):
                 status=SubmissionStatus.SUBMITTED,
                 submitted_at=now,
             )
+
             await self.repo.save_submission(item)
             return await request.save(self.repo, item)
 
