@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
@@ -7,18 +7,18 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from src.infrastructure.auth import JwtValidator
+from src.infrastructure.auth.demo import DemoTokens
+from src.infrastructure.auth.jwt import JwtValidator
 from src.infrastructure.checks import relay_checks
 from src.infrastructure.config import Settings, get_settings
-from src.infrastructure.database.repository import SqlAlchemyRepository
-from src.infrastructure.database.session import create_engine
-from src.infrastructure.local import DemoTokens
-from src.infrastructure.memory import MemoryRepository
-from src.infrastructure.middleware import CorrelationMiddleware, problem
-from src.infrastructure.openapi import document_errors
+from src.infrastructure.http.middleware import CorrelationMiddleware, problem
+from src.infrastructure.http.openapi import document_errors
 from src.infrastructure.ports import TokenValidator
 from src.models.errors import ServiceError
 from src.repository.contract import CourseRepository
+from src.repository.database.repository import SqlAlchemyRepository
+from src.repository.database.session import create_engine
+from src.repository.memory import MemoryRepository
 from src.routers import router
 
 
@@ -40,7 +40,7 @@ def create_app(
             repository = MemoryRepository()
 
     @asynccontextmanager
-    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
         async with AsyncExitStack() as stack:
             if engine is not None:
                 stack.push_async_callback(engine.dispose)

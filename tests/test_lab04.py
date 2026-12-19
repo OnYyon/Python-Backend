@@ -5,13 +5,13 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 from src.app import create_app
+from src.infrastructure.auth.demo import DemoTokens
 from src.infrastructure.config import Settings
-from src.infrastructure.local import DemoTokens
-from src.infrastructure.memory import MemoryRepository
 from src.models import CheckRun, CheckType, CourseCreate, SubmissionStatus
-from src.services.checks import ChecksService
-from src.services.courses import CoursesService
-from src.services.outbox import dispatch_pending
+from src.repository.memory import MemoryRepository
+from src.services.assessment.checks import ChecksService
+from src.services.assessment.outbox import dispatch_pending
+from src.services.teaching.courses import CoursesService
 
 admin = DemoTokens.actors["admin"]
 professor = DemoTokens.actors["professor"]

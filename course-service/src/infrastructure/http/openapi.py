@@ -9,7 +9,7 @@ from fastapi import FastAPI
 
 @lru_cache
 def _contract() -> dict:
-    path = Path(__file__).resolve().parents[3] / "docs" / "openapi.yml"
+    path = Path(__file__).resolve().parents[4] / "docs" / "openapi.yml"
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 

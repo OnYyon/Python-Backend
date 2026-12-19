@@ -14,8 +14,8 @@ from pydantic import SecretStr, ValidationError
 from src.app import create_app
 from src.infrastructure.checks import send_checks
 from src.infrastructure.config import Settings
-from src.infrastructure.memory import MemoryRepository
 from src.models import CheckRun, CheckStatus, CheckType
+from src.repository.memory import MemoryRepository
 
 
 def test_openapi_operations() -> None:

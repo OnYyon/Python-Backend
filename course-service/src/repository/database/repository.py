@@ -6,7 +6,15 @@ from pydantic_core import Url
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from src.infrastructure.database.models import (
+from src.models import Assignment, CheckRun, Course, CourseStatus, Grade, Submission
+from src.models.common import Schema
+from src.repository.contract import (
+    CourseRepository,
+    IdempotencyIdentity,
+    IdempotencyRecord,
+    UnitOfWork,
+)
+from src.repository.database.models import (
     AssignmentRow,
     Base,
     CheckRow,
@@ -17,15 +25,7 @@ from src.infrastructure.database.models import (
     OutboxRow,
     SubmissionRow,
 )
-from src.infrastructure.database.session import SqlUnitOfWork
-from src.models import Assignment, CheckRun, Course, CourseStatus, Grade, Submission
-from src.models.common import Schema
-from src.repository.contract import (
-    CourseRepository,
-    IdempotencyIdentity,
-    IdempotencyRecord,
-    UnitOfWork,
-)
+from src.repository.database.session import SqlUnitOfWork
 
 
 def _values(item: Schema) -> dict[str, object]:
@@ -39,7 +39,6 @@ def _values(item: Schema) -> dict[str, object]:
 
 
 def _dto[T: Schema](model: type[T], row: Base) -> T:
-    # Only read scalar schema attributes. SQLite drops the UTC offset on SELECT.
     values = {name: getattr(row, name) for name in model.model_fields}
     for key, value in values.items():
         if isinstance(value, datetime) and value.tzinfo is None:

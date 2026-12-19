@@ -7,7 +7,7 @@ from alembic import context
 from sqlalchemy import Connection, pool
 from sqlalchemy.ext.asyncio import create_async_engine
 from src.infrastructure.config import get_settings
-from src.infrastructure.database.models import Base
+from src.repository.database.models import Base
 
 logging.basicConfig()
 logging.getLogger("alembic").setLevel(logging.INFO)

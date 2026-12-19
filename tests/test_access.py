@@ -8,7 +8,7 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 from src.app import create_app
 from src.infrastructure.config import Settings
-from src.infrastructure.memory import MemoryRepository
+from src.repository.memory import MemoryRepository
 
 
 def test_signed_course_access() -> None:

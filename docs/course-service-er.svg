@@ -1,131 +1,126 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="996" viewBox="0 0 1720 996">
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="856" viewBox="0 92 1720 856">
 <title>Course Service — схема базы данных</title>
 <desc>Восемь таблиц PostgreSQL. Отдельная учётная система связана с курсами через UUID пользователей.</desc>
-<style>text{font-family:DejaVu Sans,sans-serif;fill:#162a45}.field{font-family:DejaVu Sans Mono,monospace;font-size:15px}.key{fill:#006b64;font-size:12px;font-weight:bold}.type{fill:#50627a;font-size:14px}.title{font-weight:bold;font-size:20px;fill:white}.link{stroke:#007b72;stroke-width:2.5;fill:none}.rel{fill:#00655f;font-size:15px;font-weight:bold}</style>
-<rect width="1720" height="996" fill="#f3f6fa"/>
-<text x="44" y="58" font-size="35" font-weight="bold">Course Service</text>
-<text x="44" y="96" font-size="19">Схема PostgreSQL · 8 таблиц · ревизия 0002</text>
-<text x="1676" y="53" font-size="16" text-anchor="end">PK   первичный ключ      FK   внешний ключ      UQ   уникальность</text>
-<text x="1676" y="88" font-size="16" text-anchor="end">EXT   UUID внешней учётной записи      ?   допустим NULL</text>
+<defs>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M0 .5H40M.5 0V40" stroke="#292f36" fill="none"/>
+  </pattern>
+<marker id="one" markerWidth="20" markerHeight="20" refX="0" refY="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M7 2V18M14 2V18" stroke="#fafafa" stroke-width="1.6"/>
+</marker>
+<marker id="many" markerWidth="32" markerHeight="20" refX="32" refY="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M32 1L17 10 32 19" fill="none" stroke="#fafafa" stroke-width="1.6"/>
+  <circle cx="8" cy="10" r="5" fill="#121212" stroke="#fafafa" stroke-width="1.6"/>
+</marker>
+<marker id="optional" markerWidth="32" markerHeight="20" refX="32" refY="10" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M23 2V18" stroke="#fafafa" stroke-width="1.6"/>
+  <circle cx="8" cy="10" r="5" fill="#121212" stroke="#fafafa" stroke-width="1.6"/>
+</marker>
+</defs>
+<style>
+  text {font-family:Arial,"Liberation Sans",sans-serif;fill:#fafafa}
+  .field {font-size:16px}
+  .key {font-size:12px;font-weight:bold}
+  .type {fill:#cbd2da;font-size:14px}
+  .title {font-size:18px;font-weight:bold;text-decoration:underline;text-anchor:middle}
+  .link {stroke:#fafafa;stroke-width:1.2;fill:none;marker-start:url(#one);marker-end:url(#many)}
+</style>
+<rect y="92" width="1720" height="856" fill="#121212"/>
+<rect y="92" width="1720" height="856" fill="url(#grid)"/>
 
-<g transform="translate(44 136)"><rect width="348" height="290" rx="10" fill="white" stroke="#c3cfde"/><path d="M0 10Q0 0 10 0H338Q348 0 348 10V50H0Z" fill="#203958"/><text x="15" y="32" class="title">courses</text>
+<g transform="translate(44 136)"><rect width="348" height="290" fill="#121212" stroke="#fafafa"/>
+<path d="M0 46H348M0 49H348" stroke="#aaa"/>
+<text x="174" y="30" class="title">courses</text>
 <text x="10" y="79" class="key">PK</text><text x="74" y="79" class="field">id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
-<path d="M12 90H336" stroke="#eef2f6"/>
 <text x="10" y="111" class="key">EXT</text><text x="74" y="111" class="field">professor_id</text><text x="336" y="111" class="type" text-anchor="end">uuid</text>
-<path d="M12 122H336" stroke="#eef2f6"/>
 <text x="10" y="143" class="key"></text><text x="74" y="143" class="field">title</text><text x="336" y="143" class="type" text-anchor="end">varchar(256)</text>
-<path d="M12 154H336" stroke="#eef2f6"/>
 <text x="10" y="175" class="key"></text><text x="74" y="175" class="field">description</text><text x="336" y="175" class="type" text-anchor="end">varchar(2048)</text>
-<path d="M12 186H336" stroke="#eef2f6"/>
 <text x="10" y="207" class="key"></text><text x="74" y="207" class="field">status</text><text x="336" y="207" class="type" text-anchor="end">varchar(16)</text>
-<path d="M12 218H336" stroke="#eef2f6"/>
 <text x="10" y="239" class="key"></text><text x="74" y="239" class="field">created_at</text><text x="336" y="239" class="type" text-anchor="end">timestamptz</text>
-<path d="M12 250H336" stroke="#eef2f6"/>
 <text x="10" y="271" class="key"></text><text x="74" y="271" class="field">updated_at</text><text x="336" y="271" class="type" text-anchor="end">timestamptz</text>
 </g>
-<g transform="translate(472 136)"><rect width="348" height="386" rx="10" fill="white" stroke="#c3cfde"/><path d="M0 10Q0 0 10 0H338Q348 0 348 10V50H0Z" fill="#203958"/><text x="15" y="32" class="title">assignments</text>
+<g transform="translate(472 136)"><rect width="348" height="386" fill="#121212" stroke="#fafafa"/>
+<path d="M0 46H348M0 49H348" stroke="#aaa"/>
+<text x="174" y="30" class="title">assignments</text>
 <text x="10" y="79" class="key">PK</text><text x="74" y="79" class="field">id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
-<path d="M12 90H336" stroke="#eef2f6"/>
 <text x="10" y="111" class="key">FK</text><text x="74" y="111" class="field">course_id</text><text x="336" y="111" class="type" text-anchor="end">uuid</text>
-<path d="M12 122H336" stroke="#eef2f6"/>
 <text x="10" y="143" class="key"></text><text x="74" y="143" class="field">title</text><text x="336" y="143" class="type" text-anchor="end">varchar(256)</text>
-<path d="M12 154H336" stroke="#eef2f6"/>
 <text x="10" y="175" class="key"></text><text x="74" y="175" class="field">description</text><text x="336" y="175" class="type" text-anchor="end">varchar(4096)</text>
-<path d="M12 186H336" stroke="#eef2f6"/>
 <text x="10" y="207" class="key"></text><text x="74" y="207" class="field">attempts_limit</text><text x="336" y="207" class="type" text-anchor="end">int4</text>
-<path d="M12 218H336" stroke="#eef2f6"/>
 <text x="10" y="239" class="key"></text><text x="74" y="239" class="field">starts_at</text><text x="336" y="239" class="type" text-anchor="end">timestamptz</text>
-<path d="M12 250H336" stroke="#eef2f6"/>
 <text x="10" y="271" class="key"></text><text x="74" y="271" class="field">ends_at</text><text x="336" y="271" class="type" text-anchor="end">timestamptz</text>
-<path d="M12 282H336" stroke="#eef2f6"/>
 <text x="10" y="303" class="key"></text><text x="74" y="303" class="field">material_url</text><text x="336" y="303" class="type" text-anchor="end">varchar(2048) ?</text>
-<path d="M12 314H336" stroke="#eef2f6"/>
 <text x="10" y="335" class="key"></text><text x="74" y="335" class="field">created_at</text><text x="336" y="335" class="type" text-anchor="end">timestamptz</text>
-<path d="M12 346H336" stroke="#eef2f6"/>
 <text x="10" y="367" class="key"></text><text x="74" y="367" class="field">updated_at</text><text x="336" y="367" class="type" text-anchor="end">timestamptz</text>
 </g>
-<g transform="translate(900 136)"><rect width="348" height="290" rx="10" fill="white" stroke="#c3cfde"/><path d="M0 10Q0 0 10 0H338Q348 0 348 10V50H0Z" fill="#203958"/><text x="15" y="32" class="title">submissions</text>
+<g transform="translate(900 136)"><rect width="348" height="290" fill="#121212" stroke="#fafafa"/>
+<path d="M0 46H348M0 49H348" stroke="#aaa"/>
+<text x="174" y="30" class="title">submissions</text>
 <text x="10" y="79" class="key">PK</text><text x="74" y="79" class="field">id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
-<path d="M12 90H336" stroke="#eef2f6"/>
 <text x="10" y="111" class="key">FK</text><text x="74" y="111" class="field">assignment_id</text><text x="336" y="111" class="type" text-anchor="end">uuid</text>
-<path d="M12 122H336" stroke="#eef2f6"/>
 <text x="10" y="143" class="key">EXT</text><text x="74" y="143" class="field">student_id</text><text x="336" y="143" class="type" text-anchor="end">uuid</text>
-<path d="M12 154H336" stroke="#eef2f6"/>
 <text x="10" y="175" class="key"></text><text x="74" y="175" class="field">source_url</text><text x="336" y="175" class="type" text-anchor="end">varchar(2048)</text>
-<path d="M12 186H336" stroke="#eef2f6"/>
 <text x="10" y="207" class="key"></text><text x="74" y="207" class="field">source_revision</text><text x="336" y="207" class="type" text-anchor="end">varchar(128)</text>
-<path d="M12 218H336" stroke="#eef2f6"/>
 <text x="10" y="239" class="key"></text><text x="74" y="239" class="field">status</text><text x="336" y="239" class="type" text-anchor="end">varchar(16)</text>
-<path d="M12 250H336" stroke="#eef2f6"/>
 <text x="10" y="271" class="key"></text><text x="74" y="271" class="field">submitted_at</text><text x="336" y="271" class="type" text-anchor="end">timestamptz</text>
 </g>
-<g transform="translate(1328 136)"><rect width="348" height="322" rx="10" fill="white" stroke="#c3cfde"/><path d="M0 10Q0 0 10 0H338Q348 0 348 10V50H0Z" fill="#203958"/><text x="15" y="32" class="title">checks</text>
+<g transform="translate(1328 136)"><rect width="348" height="322" fill="#121212" stroke="#fafafa"/>
+<path d="M0 46H348M0 49H348" stroke="#aaa"/>
+<text x="174" y="30" class="title">checks</text>
 <text x="10" y="79" class="key">PK</text><text x="74" y="79" class="field">id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
-<path d="M12 90H336" stroke="#eef2f6"/>
 <text x="10" y="111" class="key">FK</text><text x="74" y="111" class="field">submission_id</text><text x="336" y="111" class="type" text-anchor="end">uuid</text>
-<path d="M12 122H336" stroke="#eef2f6"/>
 <text x="10" y="143" class="key"></text><text x="74" y="143" class="field">type</text><text x="336" y="143" class="type" text-anchor="end">varchar(16)</text>
-<path d="M12 154H336" stroke="#eef2f6"/>
 <text x="10" y="175" class="key"></text><text x="74" y="175" class="field">status</text><text x="336" y="175" class="type" text-anchor="end">varchar(16)</text>
-<path d="M12 186H336" stroke="#eef2f6"/>
 <text x="10" y="207" class="key"></text><text x="74" y="207" class="field">score</text><text x="336" y="207" class="type" text-anchor="end">double precision ?</text>
-<path d="M12 218H336" stroke="#eef2f6"/>
 <text x="10" y="239" class="key"></text><text x="74" y="239" class="field">result</text><text x="336" y="239" class="type" text-anchor="end">json ?</text>
-<path d="M12 250H336" stroke="#eef2f6"/>
 <text x="10" y="271" class="key"></text><text x="74" y="271" class="field">created_at</text><text x="336" y="271" class="type" text-anchor="end">timestamptz</text>
-<path d="M12 282H336" stroke="#eef2f6"/>
 <text x="10" y="303" class="key"></text><text x="74" y="303" class="field">completed_at</text><text x="336" y="303" class="type" text-anchor="end">timestamptz ?</text>
 </g>
-<g transform="translate(44 614)"><rect width="348" height="130" rx="10" fill="white" stroke="#c3cfde"/><path d="M0 10Q0 0 10 0H338Q348 0 348 10V50H0Z" fill="#105f62"/><text x="15" y="32" class="title">enrollments</text>
+<g transform="translate(44 614)"><rect width="348" height="130" fill="#121212" stroke="#fafafa"/>
+<path d="M0 46H348M0 49H348" stroke="#aaa"/>
+<text x="174" y="30" class="title">enrollments</text>
 <text x="10" y="79" class="key">PK FK</text><text x="74" y="79" class="field">course_id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
-<path d="M12 90H336" stroke="#eef2f6"/>
 <text x="10" y="111" class="key">PK EXT</text><text x="74" y="111" class="field">student_id</text><text x="336" y="111" class="type" text-anchor="end">uuid</text>
 </g>
-<g transform="translate(472 614)"><rect width="348" height="226" rx="10" fill="white" stroke="#c3cfde"/><path d="M0 10Q0 0 10 0H338Q348 0 348 10V50H0Z" fill="#105f62"/><text x="15" y="32" class="title">idempotency_keys</text>
+<g transform="translate(472 614)"><rect width="348" height="226" fill="#121212" stroke="#fafafa"/>
+<path d="M0 46H348M0 49H348" stroke="#aaa"/>
+<text x="174" y="30" class="title">idempotency_keys</text>
 <text x="10" y="79" class="key">PK EXT</text><text x="74" y="79" class="field">actor_id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
-<path d="M12 90H336" stroke="#eef2f6"/>
 <text x="10" y="111" class="key">PK</text><text x="74" y="111" class="field">operation</text><text x="336" y="111" class="type" text-anchor="end">varchar(64)</text>
-<path d="M12 122H336" stroke="#eef2f6"/>
 <text x="10" y="143" class="key">PK</text><text x="74" y="143" class="field">key</text><text x="336" y="143" class="type" text-anchor="end">uuid</text>
-<path d="M12 154H336" stroke="#eef2f6"/>
 <text x="10" y="175" class="key"></text><text x="74" y="175" class="field">payload</text><text x="336" y="175" class="type" text-anchor="end">varchar</text>
-<path d="M12 186H336" stroke="#eef2f6"/>
 <text x="10" y="207" class="key"></text><text x="74" y="207" class="field">response</text><text x="336" y="207" class="type" text-anchor="end">json</text>
 </g>
-<g transform="translate(900 614)"><rect width="348" height="290" rx="10" fill="white" stroke="#c3cfde"/><path d="M0 10Q0 0 10 0H338Q348 0 348 10V50H0Z" fill="#203958"/><text x="15" y="32" class="title">grades</text>
+<g transform="translate(900 614)"><rect width="348" height="290" fill="#121212" stroke="#fafafa"/>
+<path d="M0 46H348M0 49H348" stroke="#aaa"/>
+<text x="174" y="30" class="title">grades</text>
 <text x="10" y="79" class="key">PK</text><text x="74" y="79" class="field">id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
-<path d="M12 90H336" stroke="#eef2f6"/>
 <text x="10" y="111" class="key">FK UQ</text><text x="74" y="111" class="field">submission_id</text><text x="336" y="111" class="type" text-anchor="end">uuid</text>
-<path d="M12 122H336" stroke="#eef2f6"/>
 <text x="10" y="143" class="key">EXT</text><text x="74" y="143" class="field">graded_by</text><text x="336" y="143" class="type" text-anchor="end">uuid</text>
-<path d="M12 154H336" stroke="#eef2f6"/>
 <text x="10" y="175" class="key"></text><text x="74" y="175" class="field">value</text><text x="336" y="175" class="type" text-anchor="end">double precision</text>
-<path d="M12 186H336" stroke="#eef2f6"/>
 <text x="10" y="207" class="key"></text><text x="74" y="207" class="field">comment</text><text x="336" y="207" class="type" text-anchor="end">varchar(4096)</text>
-<path d="M12 218H336" stroke="#eef2f6"/>
 <text x="10" y="239" class="key"></text><text x="74" y="239" class="field">created_at</text><text x="336" y="239" class="type" text-anchor="end">timestamptz</text>
-<path d="M12 250H336" stroke="#eef2f6"/>
 <text x="10" y="271" class="key"></text><text x="74" y="271" class="field">updated_at</text><text x="336" y="271" class="type" text-anchor="end">timestamptz</text>
 </g>
-<g transform="translate(1328 614)"><rect width="348" height="194" rx="10" fill="white" stroke="#c3cfde"/><path d="M0 10Q0 0 10 0H338Q348 0 348 10V50H0Z" fill="#105f62"/><text x="15" y="32" class="title">outbox_events</text>
+<g transform="translate(1328 614)"><rect width="348" height="194" fill="#121212" stroke="#fafafa"/>
+<path d="M0 46H348M0 49H348" stroke="#aaa"/>
+<text x="174" y="30" class="title">outbox_events</text>
 <text x="10" y="79" class="key">PK FK</text><text x="74" y="79" class="field">check_id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
-<path d="M12 90H336" stroke="#eef2f6"/>
 <text x="10" y="111" class="key"></text><text x="74" y="111" class="field">payload</text><text x="336" y="111" class="type" text-anchor="end">json</text>
-<path d="M12 122H336" stroke="#eef2f6"/>
 <text x="10" y="143" class="key"></text><text x="74" y="143" class="field">created_at</text><text x="336" y="143" class="type" text-anchor="end">timestamptz</text>
-<path d="M12 154H336" stroke="#eef2f6"/>
 <text x="10" y="175" class="key"></text><text x="74" y="175" class="field">published_at</text><text x="336" y="175" class="type" text-anchor="end">timestamptz ?</text>
 </g>
-<path class="link" d="M392 226h80"/><text class="rel" text-anchor="middle" x="432" y="214">1 : 0..N</text>
-<path class="link" d="M820 226h80"/><text class="rel" text-anchor="middle" x="860" y="214">1 : 0..N</text>
-<path class="link" d="M1248 226h80"/><text class="rel" text-anchor="middle" x="1288" y="214">1 : 0..N</text>
-<path class="link" d="M218 426V614"/><text class="rel" x="230" y="525">1 : 0..N</text>
-<path class="link" d="M1074 426V614"/><text class="rel" x="1086" y="525">1 : 0..1</text>
-<path class="link" d="M1502 458V614"/><text class="rel" x="1514" y="541">1 : 0..1</text>
-<text x="44" y="790" font-size="16" font-weight="bold">Студенты ↔ курсы · N : M</text>
-<text x="44" y="819" font-size="15">Пара UUID уникальна в enrollments.</text>
-<text x="44" y="846" font-size="15">Профили хранит провайдер доступа.</text>
-<path d="M44 913H1676" stroke="#bccada"/>
-<text x="44" y="954" font-size="17">Связи читаются слева направо и сверху вниз. Одна сдача имеет до одной оценки и любое число проверок.</text>
-<text x="1676" y="954" font-size="16" font-weight="bold" text-anchor="end">ЛАБОРАТОРНАЯ  05</text>
+<path class="link" d="M392 210h40v32h40"/>
+<path class="link" d="M820 210h40v32h40"/>
+<path class="link" d="M1248 210h40v32h40"/>
+<path class="link" d="M218 426V614"/>
+<path class="link" style="marker-end:url(#optional)" d="M1074 426V614"/>
+<path class="link" style="marker-end:url(#optional)" d="M1502 458V614"/>
+<g transform="translate(44 824)">
+  <rect width="348" height="96" fill="#121212" stroke="#fafafa" stroke-dasharray="6 4"/>
+  <path d="M0 46H348M0 49H348" stroke="#aaa"/>
+  <text x="174" y="30" class="title">Student (external)</text>
+  <text x="10" y="79" class="key">EXT</text><text x="74" y="79" class="field">id</text><text x="336" y="79" class="type" text-anchor="end">uuid</text>
+</g>
+<path class="link" d="M218 824V744"/>
 </svg>

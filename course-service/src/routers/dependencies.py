@@ -7,12 +7,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from src.infrastructure.ports import TokenValidator
 from src.models import Actor
 from src.models.errors import ServiceError
-from src.services.assignments import AssignmentsService
-from src.services.checks import ChecksService
-from src.services.courses import CoursesService
-from src.services.enrollments import EnrollmentsService
-from src.services.grades import GradesService
-from src.services.submissions import SubmissionsService
+from src.services.assessment.checks import ChecksService
+from src.services.assessment.grades import GradesService
+from src.services.assessment.submissions import SubmissionsService
+from src.services.teaching.assignments import AssignmentsService
+from src.services.teaching.courses import CoursesService
+from src.services.teaching.enrollments import EnrollmentsService
 
 bearer = HTTPBearer(auto_error=False)
 

@@ -7,7 +7,7 @@ import httpx
 
 from src.models import CheckRun
 from src.repository.contract import CourseRepository
-from src.services.outbox import dispatch_pending
+from src.services.assessment.outbox import dispatch_pending
 
 logger = logging.getLogger(__name__)
 

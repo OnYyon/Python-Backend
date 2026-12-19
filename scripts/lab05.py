@@ -8,11 +8,8 @@ from uuid import UUID, uuid5
 from pydantic_core import Url
 from sqlalchemy import event, select
 from sqlalchemy.orm import selectinload
+from src.infrastructure.auth.demo import DemoTokens
 from src.infrastructure.config import get_settings
-from src.infrastructure.database.models import AssignmentRow, CourseRow
-from src.infrastructure.database.repository import SqlAlchemyRepository
-from src.infrastructure.database.session import create_engine
-from src.infrastructure.local import DemoTokens
 from src.models import (
     Assignment,
     CheckRun,
@@ -25,6 +22,9 @@ from src.models import (
     SubmissionStatus,
 )
 from src.repository.contract import IdempotencyRecord
+from src.repository.database.models import AssignmentRow, CourseRow
+from src.repository.database.repository import SqlAlchemyRepository
+from src.repository.database.session import create_engine
 
 NAMESPACE = UUID("d13b69ec-e9ec-4c6e-96a1-eace177b3100")
 COURSES = [uuid5(NAMESPACE, f"course-{i}") for i in range(1, 11)]

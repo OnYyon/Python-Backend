@@ -12,16 +12,16 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 from sqlalchemy import inspect
 from src.app import create_app
+from src.infrastructure.auth.demo import DemoTokens
 from src.infrastructure.config import Settings
-from src.infrastructure.database.models import Base
-from src.infrastructure.database.repository import SqlAlchemyRepository
-from src.infrastructure.database.session import create_engine
-from src.infrastructure.local import DemoTokens
 from src.models import CheckRun, CheckType, CourseCreate, GradeWrite, SubmissionStatus
 from src.models.errors import ServiceError
-from src.services.checks import ChecksService
-from src.services.courses import CoursesService
-from src.services.grades import GradesService
+from src.repository.database.models import Base
+from src.repository.database.repository import SqlAlchemyRepository
+from src.repository.database.session import create_engine
+from src.services.assessment.checks import ChecksService
+from src.services.assessment.grades import GradesService
+from src.services.teaching.courses import CoursesService
 from test_lab04 import prepare
 
 

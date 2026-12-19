@@ -1,7 +1,7 @@
 """One session per use case, never shared between asyncio tasks."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 
@@ -51,7 +51,7 @@ class SqlUnitOfWork:
         return active[1]
 
     @asynccontextmanager
-    async def transaction(self, *, read_only: bool = False) -> AsyncIterator[None]:
+    async def transaction(self, *, read_only: bool = False) -> AsyncGenerator[None]:
         if self._active.get() is not None:
             raise RuntimeError("Nested transactions are unsupported")
         sqlite = self.engine.dialect.name == "sqlite"
