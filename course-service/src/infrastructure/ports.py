@@ -1,9 +1,8 @@
 """Interfaces for external integrations; no concrete adapters."""
 
 from typing import Protocol
-from uuid import UUID
 
-from src.models import Actor, CheckResult, CheckType, Student, Submission
+from src.models import Actor, CheckResult, CheckType, Submission
 
 
 class TokenValidator(Protocol):
@@ -14,10 +13,6 @@ class TokenValidator(Protocol):
     """
 
     async def validate(self, token: str) -> Actor: ...
-
-
-class StudentDirectory(Protocol):
-    async def get_student(self, student_id: UUID) -> Student: ...
 
 
 class Checker(Protocol):

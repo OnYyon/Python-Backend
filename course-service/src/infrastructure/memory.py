@@ -14,7 +14,7 @@ from src.repository.contract import CourseRepository, IdempotencyIdentity, Idemp
 class State:
     courses: dict[UUID, Course] = field(default_factory=dict)
     assignments: dict[UUID, Assignment] = field(default_factory=dict)
-    students: dict[UUID, list[UUID]] = field(default_factory=dict)
+    enrollments: dict[UUID, list[UUID]] = field(default_factory=dict)
     submissions: dict[UUID, Submission] = field(default_factory=dict)
     checks: dict[UUID, CheckRun] = field(default_factory=dict)
     grades: dict[UUID, Grade] = field(default_factory=dict)
@@ -70,7 +70,7 @@ class MemoryRepository(CourseRepository):
 
     async def delete_course(self, course_id: UUID) -> None:
         del self.data.courses[course_id]
-        self.data.students.pop(course_id, None)
+        self.data.enrollments.pop(course_id, None)
 
     async def list_assignments(self, course_id: UUID | None = None) -> list[Assignment]:
         return deepcopy(
@@ -85,16 +85,16 @@ class MemoryRepository(CourseRepository):
         del self.data.assignments[assignment_id]
 
     async def list_student_ids(self, course_id: UUID) -> list[UUID]:
-        return self.data.students.get(course_id, []).copy()
+        return self.data.enrollments.get(course_id, []).copy()
 
     async def is_enrolled(self, course_id: UUID, student_id: UUID) -> bool:
-        return student_id in self.data.students.get(course_id, [])
+        return student_id in self.data.enrollments.get(course_id, [])
 
     async def add_enrollment(self, course_id: UUID, student_id: UUID) -> None:
-        self.data.students.setdefault(course_id, []).append(student_id)
+        self.data.enrollments.setdefault(course_id, []).append(student_id)
 
     async def remove_enrollment(self, course_id: UUID, student_id: UUID) -> None:
-        self.data.students[course_id].remove(student_id)
+        self.data.enrollments[course_id].remove(student_id)
 
     async def list_submissions(
         self, assignment_id: UUID | None = None, student_id: UUID | None = None

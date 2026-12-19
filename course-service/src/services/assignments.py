@@ -3,16 +3,15 @@ from uuid import UUID, uuid4
 
 from src.models import Actor, Assignment, AssignmentCreate, AssignmentPatch, Page
 from src.models.errors import ServiceError
+from src.services.access import manages, visible, visible_ids
 from src.services.common import (
     RequestKey,
     Service,
     conflict,
     found,
-    manages,
     page,
     require,
     updated,
-    visible,
 )
 
 
@@ -26,7 +25,7 @@ class AssignmentsService(Service):
         self, actor: Actor, course_id: UUID | None, offset: int, limit: int
     ) -> Page[Assignment]:
         async with self.repo.transaction():
-            allowed = {c.id for c in await self.repo.list_courses() if visible(actor, c)}
+            allowed = await visible_ids(self.repo, actor)
             items = [
                 a for a in await self.repo.list_assignments(course_id) if a.course_id in allowed
             ]
@@ -35,7 +34,7 @@ class AssignmentsService(Service):
     async def get_assignment(self, actor: Actor, assignment_id: UUID) -> Assignment:
         async with self.repo.transaction():
             item = found(await self.repo.get_assignment(assignment_id))
-            if not visible(actor, await self.course(item.course_id)):
+            if not await visible(self.repo, actor, await self.course(item.course_id)):
                 raise ServiceError(404, "NOT_FOUND", "Assignment not found")
             return item
 

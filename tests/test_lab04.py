@@ -28,19 +28,20 @@ def test_isolated_service() -> None:
             *(service.create_course(admin, course_data, key) for _ in range(2))
         )
         assert first == second
+        scoped = await DemoTokens(repo).validate("admin")
         first.title = "Detached"
-        assert (await service.get_course(admin, first.id)).title == "Python"
+        assert (await service.get_course(scoped, first.id)).title == "Python"
         with pytest.raises(asyncio.CancelledError):
             async with repo.transaction():
                 await repo.delete_course(first.id)
                 raise asyncio.CancelledError
-        assert (await service.list_courses(admin, 0, 10, "title:asc", None, None)).data == [second]
+        assert (await service.list_courses(scoped, 0, 10, "title:asc", None, None)).data == [second]
 
     asyncio.run(scenario())
 
 
 def client(repo: MemoryRepository, demo: bool = True) -> AsyncClient:
-    app = create_app(Settings(demo_auth=demo), repository=repo)
+    app = create_app(Settings(demo_auth=demo, jwt_secret=None), repository=repo)
     return AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test/api/v1/",
@@ -65,11 +66,18 @@ def test_course_management() -> None:
         async with client(MemoryRepository()) as api:
             assert (await api.get("http://test/service/")).json() == {"healthy": True}
             payload = course_data.model_dump(mode="json")
-            assert (await api.post("courses", json=payload)).status_code == 400
+            missing_key = await api.post("courses", json=payload)
+            assert missing_key.status_code == 400
+            assert missing_key.headers["content-type"] == "application/problem+json"
+            assert missing_key.json()["code"] == "BAD_REQUEST"
             header = key()
             response = await api.post("courses", json=payload, headers=header)
             assert response.status_code == 201
             course = "courses/" + response.json()["id"]
+            assert (await api.get(course)).json() == response.json()
+            assert (
+                await api.get(course, headers={"Authorization": "Bearer student"})
+            ).status_code == 404
             assert (
                 await api.post("courses", json={**payload, "title": "Other"}, headers=header)
             ).status_code == 409
@@ -100,7 +108,7 @@ async def prepare(api: AsyncClient) -> UUID:
         "pagination"
     ]["total"] == 0
     assert (await api.patch(course, json={"status": "PUBLISHED"})).status_code == 200
-    await api.post(course + "/students/" + str(student.id))
+    assert (await api.post(course + "/students/" + str(student.id))).status_code == 204
     api.headers["Authorization"] = "Bearer professor"
     assert (await api.patch(course, json={"professor_id": str(uuid4())})).status_code == 403
     now = datetime.now(UTC)
@@ -160,6 +168,16 @@ def test_checks_and_grades() -> None:
             assert grade.json()["id"] == revised.json()["id"]
             api.headers["Authorization"] = "Bearer student"
             assert (await api.get(path + "/grade")).json()["value"] == 90
+
+        async def offline(run: CheckRun) -> None:
+            raise ConnectionError(str(run.id))
+
+        with pytest.raises(ExceptionGroup) as batch:
+            await dispatch_pending(repo, offline)
+        assert len(batch.value.exceptions) == 2
+        async with repo.transaction():
+            assert len(await repo.pending()) == 2
+
         sent = []
 
         async def publish(run: CheckRun) -> None:
@@ -169,9 +187,11 @@ def test_checks_and_grades() -> None:
 
         with pytest.raises(TimeoutError):
             await dispatch_pending(repo, publish)
+        async with repo.transaction():
+            assert [run.id for run in await repo.pending()] == [sent[0]]
         await dispatch_pending(repo, publish)
         await dispatch_pending(repo, publish)
-        assert len(sent) == 3 and sent[0] == sent[1] != sent[2]
+        assert len(sent) == 3 and sent[0] == sent[2] != sent[1]
 
     asyncio.run(scenario())
 
@@ -187,11 +207,33 @@ def test_outbox_rollback() -> None:
         async with client(repo) as api:
             sid = await prepare(api)
         with pytest.raises(RuntimeError, match="Injected failure"):
-            await ChecksService(repo).start_check(admin, sid, CheckType.CODE, uuid4())
+            await ChecksService(repo).start_check(
+                await DemoTokens(repo).validate("admin"), sid, CheckType.CODE, uuid4()
+            )
         async with repo.transaction():
             assert not await repo.pending()
             assert not await repo.list_checks()
             submission = await repo.get_submission(sid)
             assert submission and submission.status == SubmissionStatus.SUBMITTED
+
+    asyncio.run(scenario())
+
+
+def test_demo_student_isolation() -> None:
+    async def scenario() -> None:
+        async with client(MemoryRepository()) as api:
+            sid = await prepare(api)
+            cid = (await api.get("courses")).json()["data"][0]["id"]
+            other = DemoTokens.actors["student2"]
+            api.headers["Authorization"] = "Bearer student2"
+            assert (await api.get("courses")).json()["data"] == []
+            roster = f"courses/{cid}/students/{other.id}"
+            assert (await api.post(roster)).status_code == 403
+            assert (
+                await api.post(roster, headers={"Authorization": "Bearer admin"})
+            ).status_code == 204
+            assert (await api.get(f"courses/{cid}")).status_code == 200
+            assert (await api.get("submissions")).json()["data"] == []
+            assert (await api.get(f"submissions/{sid}")).status_code == 403
 
     asyncio.run(scenario())

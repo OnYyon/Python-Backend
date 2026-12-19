@@ -25,7 +25,7 @@ paths:
       operationId: list_courses
       tags: [Courses]
       summary: Получить список курсов
-      description: Студент видит активные курсы, преподаватель — назначенные ему курсы, администратор — все курсы.
+      description: Только курсы из course_ids. Для преподавателя обязательно назначение, для студента — публикация и действующее зачисление.
       security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Offset'
@@ -150,7 +150,7 @@ paths:
       operationId: enroll_student
       tags: [Enrollments]
       summary: Зачислить студента на курс
-      description: Только администратор. Course Service проверяет состояние зачисления, но не удостоверяет личность пользователя.
+      description: Только администратор. UUID студента задаёт внешняя система. Курс должен входить в course_ids администратора.
       security: [{ bearerAuth: [] }]
       responses:
         '204': { description: Студент зачислен }
@@ -259,7 +259,7 @@ paths:
       operationId: list_submissions
       tags: [Submissions]
       summary: Получить сдачи
-      description: Студент видит свои сдачи, преподаватель — сдачи своих курсов, администратор — все сдачи.
+      description: Студент видит свои сдачи, преподаватель и администратор — сдачи доступных им курсов.
       security: [{ bearerAuth: [] }]
       parameters:
         - name: assignment_id
@@ -407,7 +407,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Токен передаётся внешним security-контуром; Course Service использует из него идентификатор субъекта и роль.
+      description: Обязательные поля JWT — sub (UUID), role, course_ids (массив UUID), exp, iss и aud. Роль разрешает действие, course_ids ограничивает доступ к существующим курсам. Создавать курсы может только ADMIN.
   parameters:
     CourseId:
       name: course_id
@@ -653,13 +653,10 @@ components:
         updated_at: {"type": "string", "format": "date-time"}
     Student:
       type: object
-      example:
-        id: "00000000-0000-4000-8000-000000000005"
-        display_name: "Анна"
-      required: [id, display_name]
+      description: UUID зачисленного пользователя во внешней системе идентификации.
+      required: [id]
       properties:
         id: { type: string, format: uuid }
-        display_name: { type: string, minLength: 1, maxLength: 256 }
     Pagination:
       type: object
       example:
@@ -755,7 +752,7 @@ components:
             type: "about:blank"
             title: "Not Found"
             status: 404
-            code: "COURSE_NOT_FOUND"
+            code: "NOT_FOUND"
             detail: "Курс не найден"
             instance: "/api/v1/courses/00000000-0000-4000-8000-000000000002"
             request_id: "00000000-0000-4000-8000-000000000008"
@@ -768,7 +765,7 @@ components:
             type: "about:blank"
             title: "Conflict"
             status: 409
-            code: "IDEMPOTENCY_CONFLICT"
+            code: "KEY_REUSED"
             detail: "Ключ уже использован для другого запроса"
             instance: "/api/v1/courses"
             request_id: "00000000-0000-4000-8000-000000000008"

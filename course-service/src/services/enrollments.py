@@ -1,28 +1,22 @@
-from dataclasses import dataclass
 from uuid import UUID
 
-from src.infrastructure.ports import StudentDirectory
 from src.models import Actor, Page, Role, Student
 from src.models.errors import ServiceError
-from src.services.common import Service, conflict, manages, page, require
+from src.services.access import manages
+from src.services.common import Service, conflict, page, require
 
 
-@dataclass
 class EnrollmentsService(Service):
-    directory: StudentDirectory
-
     async def students(
         self, actor: Actor, course_id: UUID, offset: int, limit: int
     ) -> Page[Student]:
         async with self.repo.transaction():
             require(manages(actor, await self.course(course_id)))
             ids = page(await self.repo.list_student_ids(course_id), offset, limit)
-        return Page(
-            data=[await self.directory.get_student(i) for i in ids.data], pagination=ids.pagination
-        )
+            return Page(data=[Student(id=uid) for uid in ids.data], pagination=ids.pagination)
 
     async def enroll(self, actor: Actor, course_id: UUID, student_id: UUID) -> None:
-        require(actor.role == Role.ADMIN)
+        require(actor.role == Role.ADMIN and course_id in actor.course_ids)
         async with self.repo.transaction():
             await self.course(course_id)
             conflict(
@@ -33,7 +27,7 @@ class EnrollmentsService(Service):
             await self.repo.add_enrollment(course_id, student_id)
 
     async def unenroll(self, actor: Actor, course_id: UUID, student_id: UUID) -> None:
-        require(actor.role == Role.ADMIN)
+        require(actor.role == Role.ADMIN and course_id in actor.course_ids)
         async with self.repo.transaction():
             await self.course(course_id)
             if not await self.repo.is_enrolled(course_id, student_id):

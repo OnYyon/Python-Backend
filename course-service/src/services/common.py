@@ -4,10 +4,11 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
-from src.models import Actor, Course, CourseStatus, Page, Pagination, Role, Submission
+from src.models import Actor, Course, Page, Pagination, Role, Submission
 from src.models.common import Schema
 from src.models.errors import ServiceError
 from src.repository.contract import CourseRepository, IdempotencyRecord
+from src.services.access import manages, visible
 
 
 def require(condition: bool) -> None:
@@ -24,18 +25,6 @@ def found[T](value: T | None) -> T:
 def conflict(condition: bool, code: str, detail: str) -> None:
     if condition:
         raise ServiceError(409, code, detail)
-
-
-def manages(actor: Actor, course: Course) -> bool:
-    return actor.role == Role.ADMIN or (
-        actor.role == Role.PROFESSOR and actor.id == course.professor_id
-    )
-
-
-def visible(actor: Actor, course: Course) -> bool:
-    return manages(actor, course) or (
-        actor.role == Role.STUDENT and course.status == CourseStatus.PUBLISHED
-    )
 
 
 def page[T](items: list[T], offset: int, limit: int) -> Page[T]:
@@ -92,9 +81,14 @@ class Service:
         self, actor: Actor, submission_id: UUID, *, write: bool = False
     ) -> Submission:
         item = found(await self.repo.get_submission(submission_id))
+        assignment = found(await self.repo.get_assignment(item.assignment_id))
+        course = await self.course(assignment.course_id)
         if actor.role == Role.STUDENT:
-            require(not write and actor.id == item.student_id)
+            require(
+                not write
+                and actor.id == item.student_id
+                and await visible(self.repo, actor, course)
+            )
         else:
-            assignment = found(await self.repo.get_assignment(item.assignment_id))
-            require(manages(actor, await self.course(assignment.course_id)))
+            require(manages(actor, course))
         return item

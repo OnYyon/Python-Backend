@@ -21,8 +21,10 @@ async def authenticate(
     request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 ) -> Actor:
     validator: TokenValidator | None = request.app.state.validator
-    if validator is None or credentials is None:
-        raise ServiceError(401, "UNAUTHORIZED", "Bearer token required or validator disabled")
+    if credentials is None:
+        raise ServiceError(401, "TOKEN_MISSING", "Bearer token required")
+    if validator is None:
+        raise ServiceError(401, "TOKEN_INVALID", "Token validation unavailable")
     return await validator.validate(credentials.credentials)
 
 
@@ -31,7 +33,7 @@ def get_courses_service(request: Request) -> CoursesService:
 
 
 def get_enrollments_service(request: Request) -> EnrollmentsService:
-    return EnrollmentsService(request.app.state.repo, request.app.state.directory)
+    return EnrollmentsService(request.app.state.repo)
 
 
 def get_assignments_service(request: Request) -> AssignmentsService:

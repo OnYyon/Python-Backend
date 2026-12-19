@@ -20,9 +20,16 @@ async def students(
     return await service.students(actor, course_id, offset, limit)
 
 
-@router.post("/courses/{course_id}/students/{student_id}", tags=["Enrollments"], status_code=204)
+@router.post(
+    "/courses/{course_id}/students/{student_id}",
+    tags=["Enrollments"],
+    status_code=204,
+)
 async def enroll(
-    service: Service, actor: CurrentActor, course_id: UUID, student_id: UUID
+    student_id: UUID,
+    course_id: UUID,
+    service: Service,
+    actor: CurrentActor,
 ) -> Response:
     await service.enroll(actor, course_id, student_id)
     return Response(status_code=204)
@@ -30,7 +37,10 @@ async def enroll(
 
 @router.delete("/courses/{course_id}/students/{student_id}", tags=["Enrollments"], status_code=204)
 async def unenroll(
-    service: Service, actor: CurrentActor, course_id: UUID, student_id: UUID
+    student_id: UUID,
+    course_id: UUID,
+    service: Service,
+    actor: CurrentActor,
 ) -> Response:
     await service.unenroll(actor, course_id, student_id)
     return Response(status_code=204)

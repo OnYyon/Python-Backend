@@ -12,15 +12,14 @@ from src.models import (
     Role,
 )
 from src.models.errors import ServiceError
+from src.services.access import manages, visible
 from src.services.common import (
     RequestKey,
     Service,
     conflict,
-    manages,
     page,
     require,
     updated,
-    visible,
 )
 
 
@@ -41,7 +40,7 @@ class CoursesService(Service):
             items = [
                 c
                 for c in await self.repo.list_courses()
-                if visible(actor, c)
+                if await visible(self.repo, actor, c)
                 and (status is None or c.status == status)
                 and (professor_id is None or c.professor_id == professor_id)
             ]
@@ -51,7 +50,7 @@ class CoursesService(Service):
     async def get_course(self, actor: Actor, course_id: UUID) -> Course:
         async with self.repo.transaction():
             item = await self.course(course_id)
-            if not visible(actor, item):
+            if not await visible(self.repo, actor, item):
                 raise ServiceError(404, "NOT_FOUND", "Course not found")
             return item
 
@@ -88,7 +87,7 @@ class CoursesService(Service):
             return result
 
     async def delete_course(self, actor: Actor, course_id: UUID) -> None:
-        require(actor.role == Role.ADMIN)
+        require(actor.role == Role.ADMIN and course_id in actor.course_ids)
         async with self.repo.transaction():
             await self.course(course_id)
             conflict(

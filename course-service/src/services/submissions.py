@@ -2,15 +2,14 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from src.models import Actor, Page, Role, Submission, SubmissionCreate, SubmissionStatus
+from src.services.access import visible, visible_ids
 from src.services.common import (
     RequestKey,
     Service,
     conflict,
     found,
-    manages,
     page,
     require,
-    visible,
 )
 
 
@@ -29,12 +28,9 @@ class SubmissionsService(Service):
             student_id = actor.id
         async with self.repo.transaction():
             items = await self.repo.list_submissions(assignment_id, student_id)
-            if actor.role == Role.PROFESSOR:
-                courses = {c.id for c in await self.repo.list_courses() if manages(actor, c)}
-                allowed = {
-                    a.id for a in await self.repo.list_assignments() if a.course_id in courses
-                }
-                items = [s for s in items if s.assignment_id in allowed]
+            courses = await visible_ids(self.repo, actor)
+            allowed = {a.id for a in await self.repo.list_assignments() if a.course_id in courses}
+            items = [s for s in items if s.assignment_id in allowed]
             if status is not None:
                 items = [s for s in items if s.status == status]
             return page(items, offset, limit)
@@ -45,13 +41,10 @@ class SubmissionsService(Service):
         require(actor.role == Role.STUDENT)
         request = RequestKey(actor, "submission", key, data.model_dump_json(), Submission)
         async with self.repo.transaction():
+            task = found(await self.repo.get_assignment(data.assignment_id))
+            require(await visible(self.repo, actor, await self.course(task.course_id)))
             if previous := await request.replay(self.repo):
                 return previous
-            task = found(await self.repo.get_assignment(data.assignment_id))
-            require(
-                visible(actor, await self.course(task.course_id))
-                and await self.repo.is_enrolled(task.course_id, actor.id)
-            )
             now = datetime.now(UTC)
             conflict(
                 not task.starts_at <= now < task.ends_at, "CLOSED", "Outside submission window"

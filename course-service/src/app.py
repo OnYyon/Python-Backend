@@ -1,15 +1,20 @@
-from collections.abc import Sequence
+import asyncio
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from src.infrastructure.auth import JwtValidator
+from src.infrastructure.checks import relay_checks
 from src.infrastructure.config import Settings, get_settings
-from src.infrastructure.local import DemoTokens, LocalDirectory
+from src.infrastructure.local import DemoTokens
 from src.infrastructure.memory import MemoryRepository
 from src.infrastructure.middleware import CorrelationMiddleware, problem
-from src.infrastructure.ports import StudentDirectory, TokenValidator
+from src.infrastructure.openapi import document_errors
+from src.infrastructure.ports import TokenValidator
 from src.models.errors import ServiceError
 from src.repository.contract import CourseRepository
 from src.routers import router
@@ -21,15 +26,38 @@ def create_app(
     *,
     repository: CourseRepository | None = None,
     validator: TokenValidator | None = None,
-    directory: StudentDirectory | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(**settings.app.model_dump(), version="1.2.0")
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        if settings.check_queue_url is None:
+            yield
+            return
+        async with asyncio.TaskGroup() as group:
+            sender = group.create_task(
+                relay_checks(
+                    application.state.repo,
+                    str(settings.check_queue_url),
+                    settings.check_timeout,
+                    settings.check_concurrency,
+                )
+            )
+            try:
+                yield
+            finally:
+                sender.cancel()
+
+    app = FastAPI(**settings.app.model_dump(), version="1.2.0", lifespan=lifespan)
     app.state.repo = repository if repository is not None else MemoryRepository()
-    app.state.validator = (
-        validator if validator is not None else (DemoTokens() if settings.demo_auth else None)
-    )
-    app.state.directory = directory if directory is not None else LocalDirectory()
+    if validator is None:
+        if settings.jwt_secret is not None:
+            validator = JwtValidator(
+                settings.jwt_secret, settings.jwt_issuer, settings.jwt_audience
+            )
+        elif settings.demo_auth:
+            validator = DemoTokens(app.state.repo)
+    app.state.validator = validator
     app.add_middleware(CorrelationMiddleware)  # ty: ignore[invalid-argument-type]
 
     @app.exception_handler(ServiceError)
@@ -47,4 +75,6 @@ def create_app(
 
     for api_router in routers if routers is not None else (router,):
         app.include_router(api_router)
+    if routers is None:
+        document_errors(app)
     return app

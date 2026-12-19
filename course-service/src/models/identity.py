@@ -13,3 +13,4 @@ class Role(StrEnum):
 class Actor:
     id: UUID
     role: Role
+    course_ids: frozenset[UUID] = frozenset()
