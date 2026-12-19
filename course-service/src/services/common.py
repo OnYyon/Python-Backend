@@ -8,12 +8,12 @@ from src.models import Actor, Course, Page, Pagination, Role, Submission
 from src.models.common import Schema
 from src.models.errors import ServiceError
 from src.repository.contract import CourseRepository, IdempotencyRecord
-from src.services.access import manages, visible
+from src.services.access import manages, visibility_denial
 
 
-def require(condition: bool) -> None:
+def require(condition: bool, reason: str = "course_manager_required") -> None:
     if not condition:
-        raise ServiceError(403, "FORBIDDEN", "Access denied")
+        raise ServiceError(403, "FORBIDDEN", "Access denied", log_reason=reason)
 
 
 def found[T](value: T | None) -> T:
@@ -26,9 +26,11 @@ def conflict(
     condition: bool,
     code: str,
     detail: str,
+    *,
+    reason: str = "",
 ) -> None:
     if condition:
-        raise ServiceError(409, code, detail)
+        raise ServiceError(409, code, detail, log_reason=reason)
 
 
 def page[T](
@@ -106,11 +108,10 @@ class Service:
         course = await self.course(assignment.course_id)
 
         if actor.role == Role.STUDENT:
-            require(
-                not write
-                and actor.id == item.student_id
-                and await visible(self.repo, actor, course)
-            )
+            require(not write, "student_read_only")
+            require(actor.id == item.student_id, "submission_owner_required")
+            if reason := await visibility_denial(self.repo, actor, course):
+                raise ServiceError(403, "FORBIDDEN", "Access denied", log_reason=reason)
         else:
             require(manages(actor, course))
 

@@ -22,7 +22,9 @@ class DemoTokens:
     async def validate(self, token: str) -> Actor:
         actor = self.actors.get(token)
         if actor is None:
-            raise ServiceError(401, "TOKEN_INVALID", "Invalid demo token")
+            raise ServiceError(
+                401, "TOKEN_INVALID", "Invalid demo token", log_reason="unknown_demo_token"
+            )
         async with self.repo.transaction(read_only=True):
             courses = await self.repo.list_courses(
                 professor_id=actor.id if actor.role == Role.PROFESSOR else None,

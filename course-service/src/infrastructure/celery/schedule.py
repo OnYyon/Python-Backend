@@ -1,3 +1,5 @@
+import logging
+
 from src.infrastructure.config import Settings
 
 
@@ -15,5 +17,8 @@ def beat_schedule(settings: Settings) -> dict[str, dict[str, object]]:
             "schedule": settings.check_poll_interval,
             "options": {"expires": settings.check_poll_interval},
         }
-
+    else:
+        logging.getLogger(__name__).warning(
+            "stage=dispatch outcome=disabled reason=check_queue_url_missing"
+        )
     return schedule

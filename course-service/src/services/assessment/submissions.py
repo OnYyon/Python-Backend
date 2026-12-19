@@ -2,7 +2,8 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from src.models import Actor, Page, Role, Submission, SubmissionCreate, SubmissionStatus
-from src.services.access import visible, visible_ids
+from src.models.errors import ServiceError
+from src.services.access import visibility_denial, visible_ids
 from src.services.common import (
     RequestKey,
     Service,
@@ -24,7 +25,7 @@ class SubmissionsService(Service):
         limit: int,
     ) -> Page[Submission]:
         if actor.role == Role.STUDENT:
-            require(student_id is None or student_id == actor.id)
+            require(student_id is None or student_id == actor.id, "own_submissions_only")
             student_id = actor.id
 
         async with self.repo.transaction(read_only=True):
@@ -46,7 +47,7 @@ class SubmissionsService(Service):
         data: SubmissionCreate,
         key: UUID,
     ) -> Submission:
-        require(actor.role == Role.STUDENT)
+        require(actor.role == Role.STUDENT, "student_required")
         request = RequestKey(
             actor,
             "submission",
@@ -58,7 +59,8 @@ class SubmissionsService(Service):
         async with self.repo.transaction():
             task = found(await self.repo.get_assignment(data.assignment_id))
             course = await self.course(task.course_id)
-            require(await visible(self.repo, actor, course))
+            if reason := await visibility_denial(self.repo, actor, course):
+                raise ServiceError(403, "FORBIDDEN", "Access denied", log_reason=reason)
 
             if previous := await request.replay(self.repo):
                 return previous
@@ -68,6 +70,7 @@ class SubmissionsService(Service):
                 not task.starts_at <= now < task.ends_at,
                 "CLOSED",
                 "Outside submission window",
+                reason="not_started" if now < task.starts_at else "deadline_passed",
             )
 
             attempts = await self.repo.list_submissions(task.id, actor.id)
@@ -75,6 +78,7 @@ class SubmissionsService(Service):
                 len(attempts) >= task.attempts_limit,
                 "ATTEMPTS_EXHAUSTED",
                 "No attempts left",
+                reason=f"attempts_used_{len(attempts)}_of_{task.attempts_limit}",
             )
 
             item = Submission(

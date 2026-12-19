@@ -10,7 +10,7 @@ from src.infrastructure.http.resilience import CircuitOpenError, TransientError
 from src.models import CheckRun, CheckStatus, CheckType
 
 
-async def test_retry_preserves_id() -> None:
+async def test_retry_preserves_id(caplog: pytest.LogCaptureFixture) -> None:
     keys = []
 
     def receive(request: httpx2.Request) -> httpx2.Response:
@@ -37,3 +37,6 @@ async def test_retry_preserves_id() -> None:
         with pytest.raises(CircuitOpenError):
             await publisher.publish(run)
     assert keys == [str(run.id)] * 2
+    assert f"check_id={run.id} attempt=1/2 reason=http_503" in caplog.text
+    assert "reason=retries_exhausted" in caplog.text
+    assert "reason=circuit_open" in caplog.text

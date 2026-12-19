@@ -13,19 +13,20 @@ def manages(actor: Actor, course: Course) -> bool:
     )
 
 
-async def visible(
+async def visibility_denial(
     repo: CourseRepository,
     actor: Actor,
     course: Course,
-) -> bool:
+) -> str | None:
+    if course.id not in actor.course_ids:
+        return "course_grant_missing"
     if actor.role != Role.STUDENT:
-        return manages(actor, course)
-
-    return (
-        course.id in actor.course_ids
-        and course.status == CourseStatus.PUBLISHED
-        and await repo.is_enrolled(course.id, actor.id)
-    )
+        return None if manages(actor, course) else "course_manager_required"
+    if course.status != CourseStatus.PUBLISHED:
+        return "course_not_published"
+    if not await repo.is_enrolled(course.id, actor.id):
+        return "not_enrolled"
+    return None
 
 
 async def visible_courses(repo: CourseRepository, actor: Actor) -> list[Course]:

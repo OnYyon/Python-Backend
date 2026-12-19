@@ -26,9 +26,16 @@ async def authenticate(
     if credentials is None:
         raise ServiceError(401, "TOKEN_MISSING", "Bearer token required")
     if validator is None:
-        raise ServiceError(401, "TOKEN_INVALID", "Token validation unavailable")
+        raise ServiceError(
+            401,
+            "TOKEN_INVALID",
+            "Token validation unavailable",
+            log_reason="validator_not_configured",
+        )
 
-    return await validator.validate(credentials.credentials)
+    actor = await validator.validate(credentials.credentials)
+    request.state.actor = actor
+    return actor
 
 
 async def check_actor(request: Request, actor: CurrentActor) -> Actor:

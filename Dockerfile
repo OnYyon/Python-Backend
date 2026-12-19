@@ -43,4 +43,4 @@ COPY scripts/lab05.py ./scripts/lab05.py
 COPY docs/openapi.yml ./docs/openapi.yml
 COPY --exclude=infrastructure/celery course-service/src/ ./course-service/src/
 EXPOSE 8000
-CMD [".venv/bin/uvicorn", "src.main:app", "--no-proxy-headers", "--app-dir", "course-service", "--host", "0.0.0.0", "--port", "8000"]
+CMD [".venv/bin/uvicorn", "src.main:app", "--no-access-log", "--no-proxy-headers", "--app-dir", "course-service", "--host", "0.0.0.0", "--port", "8000"]

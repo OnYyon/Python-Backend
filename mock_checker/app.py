@@ -34,8 +34,10 @@ async def process_pending(
 ) -> None:
     keys = await redis.zrangebyscore(PENDING, "-inf", time(), start=0, num=20)
     for key in keys:
+        check_id = key.decode().rsplit(":", 1)[-1]
         body = await redis.execute_command("HGET", key, "result")
         if body is None:
+            logger.warning("stage=webhook check_id=%s reason=result_missing", check_id)
             await redis.zrem(PENDING, key)
             continue
 
@@ -47,7 +49,13 @@ async def process_pending(
                 body,
             )
         except httpx2.HTTPError as error:
-            logger.warning("Webhook %s failed: %s", key, error)
+            logger.warning(
+                "stage=webhook check_id=%s reason=%s retry_in_s=5",
+                check_id,
+                f"http_{error.response.status_code}"
+                if isinstance(error, httpx2.HTTPStatusError)
+                else type(error).__name__,
+            )
             await redis.zadd(PENDING, {key: time() + 5}, xx=True)
             continue
 
@@ -56,7 +64,7 @@ async def process_pending(
             pipe.expire(key, 86400)
             await pipe.execute()
 
-        logger.info("Delivered result for %s", key)
+        logger.info("stage=webhook check_id=%s outcome=delivered", check_id)
 
 
 async def run(redis: Redis, settings: Settings) -> None:
@@ -93,6 +101,7 @@ def create_app(settings: Settings) -> FastAPI:
         idempotency_key: Annotated[UUID, Header(alias="Idempotency-Key")],
     ) -> dict[str, UUID]:
         if command.id != idempotency_key:
+            logger.warning("stage=accept check_id=%s reason=idempotency_key_mismatch", command.id)
             raise HTTPException(400, "Idempotency key must match check ID")
 
         status = await enqueue(
@@ -102,8 +111,17 @@ def create_app(settings: Settings) -> FastAPI:
             settings.mock_checker_fail,
         )
         if status < 0:
+            logger.warning("stage=accept check_id=%s reason=payload_conflict", command.id)
             raise HTTPException(409, "Check ID was reused with a different payload")
 
+        logger.info(
+            "stage=accept check_id=%s type=%s outcome=%s delay_s=%s simulate_failure=%s",
+            command.id,
+            command.type,
+            "queued" if status else "duplicate",
+            settings.mock_checker_delay,
+            settings.mock_checker_fail,
+        )
         return {"check_id": command.id}
 
     return app

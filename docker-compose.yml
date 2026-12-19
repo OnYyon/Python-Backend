@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:17-alpine
+    restart: on-failure
     environment:
       - POSTGRES_USER=course
       - POSTGRES_DB=courses
@@ -14,9 +15,11 @@ services:
 
   cache:
     image: redis:7-alpine
+    restart: on-failure
 
   task_broker:
     image: redis:7-alpine
+    restart: on-failure
     command: redis-server --appendonly yes
     volumes:
       - redis-data:/data
@@ -42,7 +45,7 @@ services:
       context: .
       target: course-service
     env_file: .env
-    restart: unless-stopped
+    restart: on-failure
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -61,7 +64,7 @@ services:
       context: .
       target: task-worker
     env_file: .env
-    restart: unless-stopped
+    restart: on-failure
     deploy:
       replicas: 2
     extra_hosts:
@@ -77,7 +80,7 @@ services:
     build:
       context: .
       target: task-scheduler
-    restart: unless-stopped
+    restart: on-failure
     environment:
       - CELERY_BROKER_URL
       - CHECK_QUEUE_URL
@@ -95,7 +98,7 @@ services:
       context: .
       target: mock-checker
     profiles: [mock]
-    restart: unless-stopped
+    restart: on-failure
     environment:
       - MOCK_REDIS_URL
       - MOCK_WEBHOOK_URL

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from src.models import CheckRun, CheckType
 from src.routers.dependencies import CheckActor, CurrentActor, IdempotencyKey
@@ -31,12 +31,16 @@ async def checks(
     status_code=202,
 )
 async def code_check(
+    request: Request,
     submission_id: UUID,
     service: Service,
     actor: CheckActor,
     key: IdempotencyKey,
 ) -> CheckRun:
-    run, _ = await service.start_check(actor, submission_id, CheckType.CODE, key)
+    run, created = await service.start_check(actor, submission_id, CheckType.CODE, key)
+    request.state.stage = "outbox"
+    request.state.check_id = run.id
+    request.state.outcome = "queued" if created else "replayed"
     return run
 
 
@@ -48,10 +52,14 @@ async def code_check(
     status_code=202,
 )
 async def similarity_check(
+    request: Request,
     submission_id: UUID,
     service: Service,
     actor: CheckActor,
     key: IdempotencyKey,
 ) -> CheckRun:
-    run, _ = await service.start_check(actor, submission_id, CheckType.SIMILARITY, key)
+    run, created = await service.start_check(actor, submission_id, CheckType.SIMILARITY, key)
+    request.state.stage = "outbox"
+    request.state.check_id = run.id
+    request.state.outcome = "queued" if created else "replayed"
     return run

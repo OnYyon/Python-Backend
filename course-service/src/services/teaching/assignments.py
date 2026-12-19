@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from src.infrastructure.ports import AssignmentCachePort
 from src.models import Actor, Assignment, AssignmentCreate, AssignmentPatch, Page
 from src.models.errors import ServiceError
-from src.services.access import manages, visible, visible_ids
+from src.services.access import manages, visibility_denial, visible_ids
 from src.services.common import (
     RequestKey,
     Service,
@@ -49,8 +49,8 @@ class AssignmentsService(Service):
                 item = found(await self.repo.get_assignment(assignment_id))
 
             course = await self.course(item.course_id)
-            if not await visible(self.repo, actor, course):
-                raise ServiceError(404, "NOT_FOUND", "Assignment not found")
+            if reason := await visibility_denial(self.repo, actor, course):
+                raise ServiceError(404, "NOT_FOUND", "Assignment not found", log_reason=reason)
 
         if self.cache is not None and token is not None:
             await self.cache.store(item, token)

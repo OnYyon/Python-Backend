@@ -14,6 +14,7 @@ class ServiceError(Exception):
     instance: str = ""
     request_id: str = ""
     retry_after: int | None = None
+    log_reason: str = ""
 
     def __post_init__(self) -> None:
         if not self.title:
@@ -24,4 +25,5 @@ class ServiceError(Exception):
         """Serialize the common contract with context from the current request."""
         fields = asdict(self)
         fields.pop("retry_after")
+        fields.pop("log_reason")
         return {**fields, "instance": instance, "request_id": request_id}

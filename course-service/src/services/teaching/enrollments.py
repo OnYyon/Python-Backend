@@ -28,7 +28,8 @@ class EnrollmentsService(Service):
         course_id: UUID,
         student_id: UUID,
     ) -> None:
-        require(actor.role == Role.ADMIN and course_id in actor.course_ids)
+        require(actor.role == Role.ADMIN, "admin_required")
+        require(course_id in actor.course_ids, "course_grant_missing")
 
         async with self.repo.transaction():
             await self.course(course_id)
@@ -46,7 +47,8 @@ class EnrollmentsService(Service):
         course_id: UUID,
         student_id: UUID,
     ) -> None:
-        require(actor.role == Role.ADMIN and course_id in actor.course_ids)
+        require(actor.role == Role.ADMIN, "admin_required")
+        require(course_id in actor.course_ids, "course_grant_missing")
 
         async with self.repo.transaction():
             await self.course(course_id)

@@ -12,7 +12,7 @@ from src.models import (
     Role,
 )
 from src.models.errors import ServiceError
-from src.services.access import manages, visible, visible_courses
+from src.services.access import manages, visibility_denial, visible_courses
 from src.services.common import (
     RequestKey,
     Service,
@@ -53,8 +53,8 @@ class CoursesService(Service):
         async with self.repo.transaction(read_only=True):
             item = await self.course(course_id)
 
-            if not await visible(self.repo, actor, item):
-                raise ServiceError(404, "NOT_FOUND", "Course not found")
+            if reason := await visibility_denial(self.repo, actor, item):
+                raise ServiceError(404, "NOT_FOUND", "Course not found", log_reason=reason)
 
             return item
 
@@ -64,7 +64,7 @@ class CoursesService(Service):
         data: CourseCreate,
         key: UUID,
     ) -> Course:
-        require(actor.role == Role.ADMIN)
+        require(actor.role == Role.ADMIN, "admin_required")
         request = RequestKey(actor, "course", key, data.model_dump_json(), Course)
 
         async with self.repo.transaction():
@@ -96,7 +96,8 @@ class CoursesService(Service):
             if actor.role != Role.ADMIN:
                 require(
                     isinstance(data, CoursePatch)
-                    and data.model_fields_set <= {"title", "description"}
+                    and data.model_fields_set <= {"title", "description"},
+                    "professor_can_patch_title_description_only",
                 )
 
             result = updated(item, data)
@@ -106,7 +107,8 @@ class CoursesService(Service):
             return result
 
     async def delete_course(self, actor: Actor, course_id: UUID) -> None:
-        require(actor.role == Role.ADMIN and course_id in actor.course_ids)
+        require(actor.role == Role.ADMIN, "admin_required")
+        require(course_id in actor.course_ids, "course_grant_missing")
 
         async with self.repo.transaction():
             await self.course(course_id)

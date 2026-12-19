@@ -48,4 +48,7 @@ class JwtValidator:
                 401,
                 "TOKEN_INVALID",
                 "Invalid or expired token",
+                log_reason=type(exc).__name__
+                if isinstance(exc, jwt.InvalidTokenError)
+                else "invalid_claims",
             ) from exc

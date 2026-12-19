@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from functools import lru_cache
 from uuid import UUID
 
@@ -16,6 +17,7 @@ from src.repository.database.repository import SqlAlchemyRepository
 from src.repository.database.session import create_engine
 from src.services.assessment.outbox import deliver_one
 
+logger = logging.getLogger(__name__)
 CHECK_LOCK = text("SELECT pg_try_advisory_lock(hashtextextended(:check_id, 505007))")
 
 
@@ -53,17 +55,20 @@ async def claim_pending(settings: Settings) -> list[UUID]:
 def dispatch_checks() -> int:
     settings = get_settings()
     if settings.check_queue_url is None:
+        logger.warning("stage=dispatch reason=check_queue_url_missing")
         return 0
 
     ids = asyncio.run(claim_pending(settings))
     for check_id in ids:
-        app.tasks["course.send_check"].delay(str(check_id))
+        task = app.tasks["course.send_check"].delay(str(check_id))
+        logger.info("stage=dispatch check_id=%s task_id=%s outcome=scheduled", check_id, task.id)
 
     return len(ids)
 
 
 async def deliver_check(settings: Settings, check_id: UUID) -> None:
     if settings.check_queue_url is None:
+        logger.warning("stage=delivery check_id=%s reason=check_queue_url_missing", check_id)
         return
 
     engine = outbox_engine(settings)
@@ -72,6 +77,9 @@ async def deliver_check(settings: Settings, check_id: UUID) -> None:
             acquired = await connection.scalar(CHECK_LOCK, {"check_id": str(check_id)})
             await connection.commit()
             if not acquired:
+                logger.info(
+                    "stage=delivery check_id=%s outcome=skipped reason=already_locked", check_id
+                )
                 return
 
             breaker = worker_breaker(

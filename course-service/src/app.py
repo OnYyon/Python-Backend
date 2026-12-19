@@ -104,12 +104,19 @@ def create_app(
         exc: RequestValidationError,
     ) -> JSONResponse:
         messages = []
+        reasons = []
         for error in exc.errors():
+            # Unknown field names may contain arbitrary user input.
+            loc = error["loc"]
+            field = loc[1] if len(loc) > 1 and error["type"] != "extra_forbidden" else "-"
+            reasons.append(f"{loc[0] if loc else '-'}.{field}:{error['type']}")
             location = ".".join(map(str, error["loc"]))
             messages.append(f"{location}: {error['msg']}")
         details = "; ".join(messages)
 
-        return problem(request, ServiceError(400, "BAD_REQUEST", details))
+        return problem(
+            request, ServiceError(400, "BAD_REQUEST", details, log_reason=",".join(reasons[:5]))
+        )
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
