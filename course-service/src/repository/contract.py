@@ -1,12 +1,13 @@
 """Single storage boundary for Course Service, independent of a database driver."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Set
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Protocol
 from uuid import UUID
 
-from src.models import Assignment, CheckRun, Course, Grade, Submission
+from src.models import Assignment, CheckRun, Course, CourseStatus, Grade, Submission
 
 type IdempotencyIdentity = tuple[UUID, str, UUID]
 
@@ -25,7 +26,8 @@ class UnitOfWork(Protocol):
         exc_type: type[BaseException] | None,
         exc_value: BaseException | None,
         traceback: TracebackType | None,
-    ) -> None: ...
+        /,
+    ) -> bool | None: ...
 
 
 class CourseRepository(ABC):
@@ -38,13 +40,20 @@ class CourseRepository(ABC):
     """
 
     @abstractmethod
-    def transaction(self) -> UnitOfWork: ...
+    def transaction(self, *, read_only: bool = False) -> UnitOfWork: ...
 
     @abstractmethod
     async def get_course(self, course_id: UUID) -> Course | None: ...
 
     @abstractmethod
-    async def list_courses(self) -> list[Course]: ...
+    async def list_courses(
+        self,
+        *,
+        course_ids: Set[UUID] | None = None,
+        professor_id: UUID | None = None,
+        student_id: UUID | None = None,
+        status: CourseStatus | None = None,
+    ) -> list[Course]: ...
 
     @abstractmethod
     async def save_course(self, course: Course) -> None: ...
@@ -56,7 +65,9 @@ class CourseRepository(ABC):
     async def get_assignment(self, assignment_id: UUID) -> Assignment | None: ...
 
     @abstractmethod
-    async def list_assignments(self, course_id: UUID | None = None) -> list[Assignment]: ...
+    async def list_assignments(
+        self, course_id: UUID | None = None, *, course_ids: Set[UUID] | None = None
+    ) -> list[Assignment]: ...
 
     @abstractmethod
     async def save_assignment(self, assignment: Assignment) -> None: ...
@@ -84,6 +95,8 @@ class CourseRepository(ABC):
         self,
         assignment_id: UUID | None = None,
         student_id: UUID | None = None,
+        *,
+        course_ids: Set[UUID] | None = None,
     ) -> list[Submission]: ...
 
     @abstractmethod

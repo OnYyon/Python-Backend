@@ -10,7 +10,7 @@ class EnrollmentsService(Service):
     async def students(
         self, actor: Actor, course_id: UUID, offset: int, limit: int
     ) -> Page[Student]:
-        async with self.repo.transaction():
+        async with self.repo.transaction(read_only=True):
             require(manages(actor, await self.course(course_id)))
             ids = page(await self.repo.list_student_ids(course_id), offset, limit)
             return Page(data=[Student(id=uid) for uid in ids.data], pagination=ids.pagination)

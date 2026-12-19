@@ -23,13 +23,9 @@ class DemoTokens:
         actor = self.actors.get(token)
         if actor is None:
             raise ServiceError(401, "TOKEN_INVALID", "Invalid demo token")
-        async with self.repo.transaction():
-            courses = await self.repo.list_courses()
-            grants = {
-                c.id
-                for c in courses
-                if actor.role == Role.ADMIN
-                or (actor.role == Role.PROFESSOR and actor.id == c.professor_id)
-                or (actor.role == Role.STUDENT and await self.repo.is_enrolled(c.id, actor.id))
-            }
-        return replace(actor, course_ids=frozenset(grants))
+        async with self.repo.transaction(read_only=True):
+            courses = await self.repo.list_courses(
+                professor_id=actor.id if actor.role == Role.PROFESSOR else None,
+                student_id=actor.id if actor.role == Role.STUDENT else None,
+            )
+        return replace(actor, course_ids=frozenset(c.id for c in courses))

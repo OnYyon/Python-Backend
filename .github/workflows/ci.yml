@@ -35,6 +35,20 @@ jobs:
   tests:
     name: Tests and coverage
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: course
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: courses_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U course -d courses_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://course:ci_only@127.0.0.1:5432/courses_test
     steps:
       - name: Check out sources
         uses: actions/checkout@v4

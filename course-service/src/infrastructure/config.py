@@ -11,6 +11,7 @@ class AppSettings(BaseModel):
 
 
 class Settings(BaseSettings):
+    database_url: SecretStr | None = None
     check_queue_url: AnyHttpUrl | None = None
     check_timeout: float = Field(default=3, gt=0, allow_inf_nan=False)
     check_concurrency: int = Field(default=5, ge=1)

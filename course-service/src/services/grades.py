@@ -7,7 +7,7 @@ from src.services.common import Service, found
 
 class GradesService(Service):
     async def get_grade(self, actor: Actor, submission_id: UUID) -> Grade:
-        async with self.repo.transaction():
+        async with self.repo.transaction(read_only=True):
             await self.submission(actor, submission_id)
             return found(await self.repo.get_grade(submission_id))
 

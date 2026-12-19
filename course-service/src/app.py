@@ -1,6 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterator, Sequence
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -10,6 +10,8 @@ from starlette.exceptions import HTTPException
 from src.infrastructure.auth import JwtValidator
 from src.infrastructure.checks import relay_checks
 from src.infrastructure.config import Settings, get_settings
+from src.infrastructure.database.repository import SqlAlchemyRepository
+from src.infrastructure.database.session import create_engine
 from src.infrastructure.local import DemoTokens
 from src.infrastructure.memory import MemoryRepository
 from src.infrastructure.middleware import CorrelationMiddleware, problem
@@ -29,27 +31,38 @@ def create_app(
 ) -> FastAPI:
     settings = settings or get_settings()
 
+    engine = None
+    if repository is None:
+        if settings.database_url:
+            engine = create_engine(settings.database_url.get_secret_value())
+            repository = SqlAlchemyRepository(engine)
+        else:
+            repository = MemoryRepository()
+
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        if settings.check_queue_url is None:
-            yield
-            return
-        async with asyncio.TaskGroup() as group:
-            sender = group.create_task(
-                relay_checks(
-                    application.state.repo,
-                    str(settings.check_queue_url),
-                    settings.check_timeout,
-                    settings.check_concurrency,
-                )
-            )
-            try:
+        async with AsyncExitStack() as stack:
+            if engine is not None:
+                stack.push_async_callback(engine.dispose)
+            if settings.check_queue_url is None:
                 yield
-            finally:
-                sender.cancel()
+                return
+            async with asyncio.TaskGroup() as group:
+                sender = group.create_task(
+                    relay_checks(
+                        application.state.repo,
+                        str(settings.check_queue_url),
+                        settings.check_timeout,
+                        settings.check_concurrency,
+                    )
+                )
+                try:
+                    yield
+                finally:
+                    sender.cancel()
 
     app = FastAPI(**settings.app.model_dump(), version="1.2.0", lifespan=lifespan)
-    app.state.repo = repository if repository is not None else MemoryRepository()
+    app.state.repo = repository
     if validator is None:
         if settings.jwt_secret is not None:
             validator = JwtValidator(

@@ -104,9 +104,7 @@ async def prepare(api: AsyncClient) -> UUID:
     response = await api.post("courses", json=course_data.model_dump(mode="json"), headers=key())
     cid = response.json()["id"]
     course = "courses/" + cid
-    assert (await api.get("courses", headers={"Authorization": "Bearer student"})).json()[
-        "pagination"
-    ]["total"] == 0
+    assert (await api.get(course, headers={"Authorization": "Bearer student"})).status_code == 404
     assert (await api.patch(course, json={"status": "PUBLISHED"})).status_code == 200
     assert (await api.post(course + "/students/" + str(student.id))).status_code == 204
     api.headers["Authorization"] = "Bearer professor"
@@ -129,7 +127,7 @@ async def prepare(api: AsyncClient) -> UUID:
     aid = created.json()["id"]
     assert (await api.delete("assignments/" + aid)).status_code == 409
     api.headers["Authorization"] = "Bearer student"
-    assert (await api.get("assignments")).json()["data"][0]["id"] == aid
+    assert (await api.get("assignments", params={"course_id": cid})).json()["data"][0]["id"] == aid
     assert (await api.get("assignments/" + aid)).status_code == 200
     data = {
         "assignment_id": aid,

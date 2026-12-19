@@ -1,12 +1,13 @@
 """One isolated store per application. All persistence calls require a unit of work."""
 
 import asyncio
+from collections.abc import Set
 from copy import deepcopy
 from dataclasses import dataclass, field
 from types import TracebackType
 from uuid import UUID
 
-from src.models import Assignment, CheckRun, Course, Grade, Submission
+from src.models import Assignment, CheckRun, Course, CourseStatus, Grade, Submission
 from src.repository.contract import CourseRepository, IdempotencyIdentity, IdempotencyRecord
 
 
@@ -62,22 +63,42 @@ class MemoryRepository(CourseRepository):
             raise RuntimeError("Persistence requires a transaction")
         return self.state
 
-    def transaction(self) -> MemoryUnitOfWork:
+    def transaction(self, *, read_only: bool = False) -> MemoryUnitOfWork:
+        del read_only  # The in-memory adapter serializes all transactions.
         return MemoryUnitOfWork(self)
 
-    async def list_courses(self) -> list[Course]:
-        return deepcopy(list(self.data.courses.values()))
+    async def list_courses(
+        self,
+        *,
+        course_ids: Set[UUID] | None = None,
+        professor_id: UUID | None = None,
+        student_id: UUID | None = None,
+        status: CourseStatus | None = None,
+    ) -> list[Course]:
+        return deepcopy(
+            [
+                c
+                for c in self.data.courses.values()
+                if (course_ids is None or c.id in course_ids)
+                and (professor_id is None or c.professor_id == professor_id)
+                and (student_id is None or student_id in self.data.enrollments.get(c.id, []))
+                and (status is None or c.status == status)
+            ]
+        )
 
     async def delete_course(self, course_id: UUID) -> None:
         del self.data.courses[course_id]
         self.data.enrollments.pop(course_id, None)
 
-    async def list_assignments(self, course_id: UUID | None = None) -> list[Assignment]:
+    async def list_assignments(
+        self, course_id: UUID | None = None, *, course_ids: Set[UUID] | None = None
+    ) -> list[Assignment]:
         return deepcopy(
             [
                 a
                 for a in self.data.assignments.values()
-                if course_id is None or a.course_id == course_id
+                if (course_id is None or a.course_id == course_id)
+                and (course_ids is None or a.course_id in course_ids)
             ]
         )
 
@@ -97,7 +118,11 @@ class MemoryRepository(CourseRepository):
         self.data.enrollments[course_id].remove(student_id)
 
     async def list_submissions(
-        self, assignment_id: UUID | None = None, student_id: UUID | None = None
+        self,
+        assignment_id: UUID | None = None,
+        student_id: UUID | None = None,
+        *,
+        course_ids: Set[UUID] | None = None,
     ) -> list[Submission]:
         return deepcopy(
             [
@@ -105,6 +130,10 @@ class MemoryRepository(CourseRepository):
                 for s in self.data.submissions.values()
                 if (assignment_id is None or s.assignment_id == assignment_id)
                 and (student_id is None or s.student_id == student_id)
+                and (
+                    course_ids is None
+                    or self.data.assignments[s.assignment_id].course_id in course_ids
+                )
             ]
         )
 

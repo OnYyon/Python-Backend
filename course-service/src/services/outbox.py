@@ -11,7 +11,7 @@ from src.repository.contract import CourseRepository
 async def dispatch_pending(
     repo: CourseRepository, publish: Callable[[CheckRun], Awaitable[None]], *, concurrency: int = 1
 ) -> None:
-    async with repo.transaction():
+    async with repo.transaction(read_only=True):
         pending = await repo.pending()
     failures = []
     for batch in batched(pending, concurrency, strict=False):

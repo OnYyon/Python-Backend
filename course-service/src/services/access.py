@@ -23,5 +23,14 @@ async def visible(repo: CourseRepository, actor: Actor, course: Course) -> bool:
     )
 
 
+async def visible_courses(repo: CourseRepository, actor: Actor) -> list[Course]:
+    return await repo.list_courses(
+        course_ids=actor.course_ids,
+        professor_id=actor.id if actor.role == Role.PROFESSOR else None,
+        student_id=actor.id if actor.role == Role.STUDENT else None,
+        status=CourseStatus.PUBLISHED if actor.role == Role.STUDENT else None,
+    )
+
+
 async def visible_ids(repo: CourseRepository, actor: Actor) -> set[UUID]:
-    return {c.id for c in await repo.list_courses() if await visible(repo, actor, c)}
+    return {c.id for c in await visible_courses(repo, actor)}

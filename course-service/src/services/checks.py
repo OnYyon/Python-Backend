@@ -7,7 +7,7 @@ from src.services.common import RequestKey, Service
 
 class ChecksService(Service):
     async def checks(self, actor: Actor, submission_id: UUID) -> list[CheckRun]:
-        async with self.repo.transaction():
+        async with self.repo.transaction(read_only=True):
             await self.submission(actor, submission_id)
             return await self.repo.list_checks(submission_id)
 

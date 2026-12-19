@@ -3,6 +3,9 @@ FROM python:3.14-slim
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev --no-install-project
+COPY alembic.ini ./
+COPY migrations/ ./migrations/
+COPY scripts/lab05.py ./scripts/lab05.py
 COPY docs/openapi.yml ./docs/openapi.yml
 COPY course-service/src/ ./course-service/src/
 EXPOSE 8000

@@ -26,11 +26,9 @@ class SubmissionsService(Service):
         if actor.role == Role.STUDENT:
             require(student_id is None or student_id == actor.id)
             student_id = actor.id
-        async with self.repo.transaction():
-            items = await self.repo.list_submissions(assignment_id, student_id)
+        async with self.repo.transaction(read_only=True):
             courses = await visible_ids(self.repo, actor)
-            allowed = {a.id for a in await self.repo.list_assignments() if a.course_id in courses}
-            items = [s for s in items if s.assignment_id in allowed]
+            items = await self.repo.list_submissions(assignment_id, student_id, course_ids=courses)
             if status is not None:
                 items = [s for s in items if s.status == status]
             return page(items, offset, limit)
@@ -62,5 +60,5 @@ class SubmissionsService(Service):
             return await request.save(self.repo, item)
 
     async def get_submission(self, actor: Actor, submission_id: UUID) -> Submission:
-        async with self.repo.transaction():
+        async with self.repo.transaction(read_only=True):
             return await self.submission(actor, submission_id)

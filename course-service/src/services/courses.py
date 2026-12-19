@@ -12,7 +12,7 @@ from src.models import (
     Role,
 )
 from src.models.errors import ServiceError
-from src.services.access import manages, visible
+from src.services.access import manages, visible, visible_courses
 from src.services.common import (
     RequestKey,
     Service,
@@ -36,19 +36,18 @@ class CoursesService(Service):
         field, _, direction = sort.partition(":")
         if field not in Course.model_fields or direction not in ("asc", "desc"):
             raise ServiceError(400, "INVALID_SORT", "Invalid sort field or order")
-        async with self.repo.transaction():
+        async with self.repo.transaction(read_only=True):
             items = [
                 c
-                for c in await self.repo.list_courses()
-                if await visible(self.repo, actor, c)
-                and (status is None or c.status == status)
+                for c in await visible_courses(self.repo, actor)
+                if (status is None or c.status == status)
                 and (professor_id is None or c.professor_id == professor_id)
             ]
         items.sort(key=lambda c: getattr(c, field), reverse=direction == "desc")
         return page(items, offset, limit)
 
     async def get_course(self, actor: Actor, course_id: UUID) -> Course:
-        async with self.repo.transaction():
+        async with self.repo.transaction(read_only=True):
             item = await self.course(course_id)
             if not await visible(self.repo, actor, item):
                 raise ServiceError(404, "NOT_FOUND", "Course not found")

@@ -24,15 +24,13 @@ class AssignmentsService(Service):
     async def list_assignments(
         self, actor: Actor, course_id: UUID | None, offset: int, limit: int
     ) -> Page[Assignment]:
-        async with self.repo.transaction():
+        async with self.repo.transaction(read_only=True):
             allowed = await visible_ids(self.repo, actor)
-            items = [
-                a for a in await self.repo.list_assignments(course_id) if a.course_id in allowed
-            ]
+            items = await self.repo.list_assignments(course_id, course_ids=allowed)
             return page(items, offset, limit)
 
     async def get_assignment(self, actor: Actor, assignment_id: UUID) -> Assignment:
-        async with self.repo.transaction():
+        async with self.repo.transaction(read_only=True):
             item = found(await self.repo.get_assignment(assignment_id))
             if not await visible(self.repo, actor, await self.course(item.course_id)):
                 raise ServiceError(404, "NOT_FOUND", "Assignment not found")

@@ -210,3 +210,8 @@ __marimo__/
 vs-code/*
 .idea/*
 scripts/*
+
+# Lab 5 utilities and local SQLite data
+!scripts/lab05.py
+courses.db
+courses.db-*

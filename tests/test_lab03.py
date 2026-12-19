@@ -40,7 +40,7 @@ def test_openapi_operations() -> None:
 
 def test_signed_tokens() -> None:
     secret = secrets.token_hex(32)
-    config = Settings(jwt_secret=SecretStr(secret), demo_auth=False)
+    config = Settings(jwt_secret=SecretStr(secret), demo_auth=False, database_url=None)
     claims = {
         "sub": str(uuid4()),
         "role": "ADMIN",
