@@ -120,7 +120,14 @@ docker compose exec -T cource-service .venv/bin/python scripts/lab05.py seed
 
 ### 2. Задание
 
-Войдите под `professor`. Для проверки редактирования сначала создайте задание с началом в будущем, затем откройте приём работ через PATCH. Даты в примере рассчитаны на запуск до 2030 года. Указывайте часовой пояс, например `Z` для UTC.
+Войдите под `professor`. Скопируйте обе даты из нужной строки в тело запроса Swagger. Время указано по Москве (`+03:00`).
+
+| Сценарий | Начало `starts_at` | Конец `ends_at` |
+|---|---|---|
+| Сразу отправить решение, пропустить PATCH | `2026-01-01T00:00:00+03:00` | `2031-01-01T00:00:00+03:00` |
+| Сначала проверить редактирование или удаление | `2030-01-01T00:00:00+03:00` | `2031-01-01T00:00:00+03:00` |
+
+Пример POST ниже создаёт задание с будущим началом. Пример PATCH открывает приём решений. В момент `ends_at` приём уже закрыт.
 
 | Операция | Что передать | Ответ |
 |---|---|---|
@@ -135,8 +142,8 @@ docker compose exec -T cource-service .venv/bin/python scripts/lab05.py seed
   "title": "Лабораторная работа 8",
   "description": "Отправьте ссылку на репозиторий",
   "attempts_limit": 3,
-  "starts_at": "2030-01-01T00:00:00Z",
-  "ends_at": "2031-01-01T00:00:00Z",
+  "starts_at": "2030-01-01T00:00:00+03:00",
+  "ends_at": "2031-01-01T00:00:00+03:00",
   "material_url": "https://example.org/task"
 }
 ```
@@ -145,7 +152,8 @@ docker compose exec -T cource-service .venv/bin/python scripts/lab05.py seed
 
 ```json
 {
-  "starts_at": "2025-01-01T00:00:00Z"
+  "starts_at": "2026-01-01T00:00:00+03:00",
+  "ends_at": "2031-01-01T00:00:00+03:00"
 }
 ```
 
@@ -193,27 +201,15 @@ docker compose exec -T cource-service .venv/bin/python scripts/lab05.py seed
 
 ### 5. Служебный вебхук
 
-[`POST /webhooks/checks`](http://127.0.0.1:8000/docs#/Webhooks/complete_check_api_v1_webhooks_checks_post) обычно вызывает mock checker. Для ручной проверки можно повторно отправить уже сохранённый результат демосдачи. Ожидается `204`. Другой результат для завершённой проверки вернёт `409`.
-
-Выполните команду в корне проекта. Она выведет два заголовка и тело запроса для Swagger. Секрет остаётся в контейнере.
+[`POST /webhooks/checks`](http://127.0.0.1:8000/docs#/Webhooks/complete_check_api_v1_webhooks_checks_post) обычно вызывает mock checker. Для ручной проверки запустите проект с `DEMO_AUTH=true` и заданным `WEBHOOK_SECRET` в `.env`. В корне проекта выполните
 
 ```bash
-docker compose exec -T cource-service .venv/bin/python - <<'PY'
-import hmac
-import os
-import time
-
-body = '{"check_id":"320be28b-8635-5002-83ab-301c38f76c4b","passed":true,"score":95,"result":{"demo":true}}'
-timestamp = str(int(time.time()))
-secret = os.environ["WEBHOOK_SECRET"].encode()
-signature = hmac.digest(secret, (timestamp + "." + body).encode(), "sha256")
-print("x-timestamp:", timestamp)
-print("x-signature: sha256=" + signature.hex())
-print(body)
-PY
+uv run --frozen python run-webhook.py
 ```
 
-Скопируйте значения в поля `x-timestamp` и `x-signature` (включая `sha256=`), последнюю строку — в **Request body**. Отправьте без изменения пробелов и переносов в течение 300 секунд. Bearer-токен не нужен.
+Скрипт создаёт курс, зачисляет студента, создаёт задание, сдачу и проверку кода. ID сдачи и проверки сохраняются в `.webhook-demo.json`. Повторный запуск обновляет подпись без новой попытки. Чтобы создать новый набор данных, удалите этот файл.
+
+Скопируйте значения в поля `x-timestamp` и `x-signature` (включая `sha256=`), последнюю строку — в **Request body**. Отправьте без изменения пробелов и переносов в течение 300 секунд. Bearer-токен не нужен. Ожидается `204`, даже если mock checker уже прислал тот же результат. Другой результат для завершённой проверки вернёт `409`.
 
 ### Если запрос не проходит
 
