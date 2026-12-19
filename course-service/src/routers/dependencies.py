@@ -4,7 +4,9 @@ from uuid import UUID
 from fastapi import Depends, Header, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from src.infrastructure.ports import TokenValidator
 from src.models import Actor
+from src.models.errors import ServiceError
 from src.services.assignments import AssignmentsService
 from src.services.checks import ChecksService
 from src.services.courses import CoursesService
@@ -16,34 +18,36 @@ bearer = HTTPBearer(auto_error=False)
 
 
 async def authenticate(
-    request: Request,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+    request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 ) -> Actor:
-    raise NotImplementedError("Course Service is a scaffold")
+    validator: TokenValidator | None = request.app.state.validator
+    if validator is None or credentials is None:
+        raise ServiceError(401, "UNAUTHORIZED", "Bearer token required or validator disabled")
+    return await validator.validate(credentials.credentials)
 
 
 def get_courses_service(request: Request) -> CoursesService:
-    raise NotImplementedError("Course Service is a scaffold")
+    return CoursesService(request.app.state.repo)
 
 
 def get_enrollments_service(request: Request) -> EnrollmentsService:
-    raise NotImplementedError("Course Service is a scaffold")
+    return EnrollmentsService(request.app.state.repo, request.app.state.directory)
 
 
 def get_assignments_service(request: Request) -> AssignmentsService:
-    raise NotImplementedError("Course Service is a scaffold")
+    return AssignmentsService(request.app.state.repo)
 
 
 def get_submissions_service(request: Request) -> SubmissionsService:
-    raise NotImplementedError("Course Service is a scaffold")
+    return SubmissionsService(request.app.state.repo)
 
 
 def get_checks_service(request: Request) -> ChecksService:
-    raise NotImplementedError("Course Service is a scaffold")
+    return ChecksService(request.app.state.repo)
 
 
 def get_grades_service(request: Request) -> GradesService:
-    raise NotImplementedError("Course Service is a scaffold")
+    return GradesService(request.app.state.repo)
 
 
 CurrentActor = Annotated[Actor, Depends(authenticate)]

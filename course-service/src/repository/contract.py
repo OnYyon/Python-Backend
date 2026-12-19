@@ -17,7 +17,7 @@ class IdempotencyRecord:
     response: object
 
 
-class Transaction(Protocol):
+class UnitOfWork(Protocol):
     async def __aenter__(self) -> None: ...
 
     async def __aexit__(
@@ -38,7 +38,7 @@ class CourseRepository(ABC):
     """
 
     @abstractmethod
-    def transaction(self) -> Transaction: ...
+    def transaction(self) -> UnitOfWork: ...
 
     @abstractmethod
     async def get_course(self, course_id: UUID) -> Course | None: ...
@@ -113,3 +113,12 @@ class CourseRepository(ABC):
         identity: IdempotencyIdentity,
         record: IdempotencyRecord,
     ) -> None: ...
+
+    @abstractmethod
+    async def enqueue(self, check: CheckRun) -> None: ...
+
+    @abstractmethod
+    async def pending(self) -> list[CheckRun]: ...
+
+    @abstractmethod
+    async def acknowledge(self, check_id: UUID) -> None: ...

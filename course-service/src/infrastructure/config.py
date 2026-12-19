@@ -1,5 +1,3 @@
-"""Minimal settings required to start the application scaffold."""
-
 from functools import lru_cache
 
 from pydantic import BaseModel, Field
@@ -8,11 +6,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class AppSettings(BaseModel):
     title: str = "Course Service API"
-    description: str = "Course Service scaffold: models, contracts, routers and middleware"
-    summary: str = "Laboratory project scaffold"
+    description: str = "Courses, assignments, submissions and grades"
+    summary: str = "Course Service"
 
 
 class Settings(BaseSettings):
+    demo_auth: bool = False
     model_config = SettingsConfigDict(
         env_file=".env",
         env_nested_delimiter="__",

@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from src.models import CheckRun
+from src.models import CheckRun, CheckType
 from src.routers.dependencies import ChecksDependency as Service
 from src.routers.dependencies import CurrentActor, IdempotencyKey
 
@@ -20,7 +20,7 @@ async def checks(
     service: Service,
     actor: CurrentActor,
 ) -> list[CheckRun]:
-    raise NotImplementedError("Course Service is a scaffold")
+    return await service.checks(actor, submission_id)
 
 
 @router.post(
@@ -33,10 +33,11 @@ async def checks(
 async def code_check(
     submission_id: UUID,
     service: Service,
-    actor: CurrentActor, 
+    actor: CurrentActor,
     key: IdempotencyKey,
 ) -> CheckRun:
-    raise NotImplementedError("Course Service is a scaffold")
+    run, _ = await service.start_check(actor, submission_id, CheckType.CODE, key)
+    return run
 
 
 @router.post(
@@ -52,4 +53,5 @@ async def similarity_check(
     actor: CurrentActor,
     key: IdempotencyKey,
 ) -> CheckRun:
-    raise NotImplementedError("Course Service is a scaffold")
+    run, _ = await service.start_check(actor, submission_id, CheckType.SIMILARITY, key)
+    return run

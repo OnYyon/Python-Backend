@@ -2,25 +2,95 @@
 
 [Лабораторная № 2 — проектирование REST API](./docs/lab-02.md) · [OpenAPI](./docs/openapi.yml)
 
-## System Overview
+## Лабораторная № 4. Запуск
 
-This Python 3.14+ project defines a FastAPI scaffold for courses, enrollment, assignments, submissions, checks and grades. The default application exposes the API schema. Its business handlers and service information endpoint still raise `NotImplementedError`, which the app maps to HTTP 501. [pyproject.toml:project] [course-service/src/routers/health.py:info] [course-service/src/app.py:not_implemented]
+Из корня проекта с Python 3.14 и uv выполните
 
-## Subdirectories & System Boundaries
+```bash
+uv sync --frozen
+DEMO_AUTH=true .venv/bin/uvicorn src.main:app --app-dir course-service --reload
+```
 
-- [Course Service](./course-service/README.md) contains the ASGI application and the contracts for business operations, storage and external integrations.
-- The [route table](./course-service/src/routers/README.md) lists the declared methods and paths. The [application guide](./course-service/src/README.md) explains how to supply routers and how exceptions become responses.
+Откройте [Swagger UI](http://127.0.0.1:8000/docs). В **Authorize** введите одно слово без префикса Bearer.
 
-## Global Invariants
+| Токен | Роль | UUID |
+|---|---|---|
+| `admin` | Администратор | `00000000-0000-0000-0000-000000000001` |
+| `professor` | Преподаватель | `00000000-0000-0000-0000-000000000002` |
+| `student` | Студент | `00000000-0000-0000-0000-000000000003` |
 
-- HTTP requests receive a UUID correlation ID. Problem responses include that ID and the request path. [course-service/src/infrastructure/middleware.py:CorrelationMiddleware] [course-service/src/infrastructure/middleware.py:problem]
-- Storage adapters must return detached values, serialize transactions and roll back failed or cancelled transactions. [course-service/src/repository/contract.py:CourseRepository]
+Токены общедоступны. Включайте их только локально. По умолчанию без подключённого валидатора защищённые маршруты возвращают 401. Справочник формирует учебные имена по UUID. Доступность приложения можно проверить без токена через [GET /service/](http://127.0.0.1:8000/service/).
 
-## Global Side Effects
+### Демонстрация в Swagger
 
-- Importing `src.main` builds the default app and loads cached settings from the environment and optional `.env` file. [course-service/src/main.py:app] [course-service/src/infrastructure/config.py:get_settings] [course-service/src/infrastructure/config.py:Settings]
-- Middleware writes `X-Request-ID` on HTTP responses and logs unhandled exceptions. [course-service/src/infrastructure/middleware.py:CorrelationMiddleware]
+1. Войдите как `admin`. В `POST /api/v1/courses` укажите заголовок `Idempotency-Key` со значением `10000000-0000-4000-8000-000000000001` и тело
 
-## System Verification
+   ```json
+   {
+     "title": "Python",
+     "description": "Практикум",
+     "professor_id": "00000000-0000-0000-0000-000000000002"
+   }
+   ```
 
-Run `pytest` from the repository root. The test configuration adds `course-service` to the Python path and discovers tests under `tests/`. [pyproject.toml:tool.pytest.ini_options]
+2. Повторите запрос. Оба ответа содержат один и тот же `id`. Измените только название и повторите с тем же ключом. Получите 409. Для новой операции используйте новый UUID.
+3. Под `student` запросите список курсов. Черновик скрыт. Под `admin` выполните `PATCH /api/v1/courses/{course_id}` с телом `{"status":"PUBLISHED"}`. Теперь студент увидит курс. Для смены роли нажмите **Authorize → Logout** и введите новый токен.
+4. Зачислите студента через `POST /api/v1/courses/{course_id}/students/{student_id}`. Под `professor` создайте задание с текущей датой внутри интервала приёма и лимитом 3. Под `student` отправьте решение через `POST /api/v1/submissions`.
+5. Под `professor` вызовите `POST /api/v1/submissions/{submission_id}/checks/code` дважды с одним ключом. Оба ответа имеют код 202. В списке проверок будет один запуск в статусе `QUEUED`. Реальный проверяющий сервис и фоновый отправитель пока не подключены.
+
+## ADR-004. Архитектура Course Service
+
+**Статус** — принято для [лабораторной № 4](docs/study/lab-04.pdf).
+
+**Контекст.** При сдаче решения нужно проверить зачисление, сроки и число попыток. Параллельные запросы могут одновременно увидеть последнюю свободную попытку. При запуске проверки возможен другой сбой — запись в хранилище успешна, а отправка сообщения проверяющему сервису сорвалась.
+
+**Решение.** Используем слои с портами и адаптерами. Каждый публичный сценарий сервиса задаёт границу транзакции. Правила можно вызвать из теста без FastAPI. Приложение собирает зависимости в [create_app](course-service/src/app.py).
+
+```text
+HTTP → routers → services → CourseRepository ← MemoryRepository
+                    ↓
+              StudentDirectory ← LocalDirectory
+```
+
+Стрелка показывает зависимость кода. Сервис обращается к интерфейсу. Конкретный адаптер передаётся при создании сервиса.
+
+| Подход | Решение |
+|---|---|
+| MVC | Роутер играет роль контроллера. Отдельный слой представлений для JSON здесь избыточен. |
+| MVP | Presenter нужен для управления интерактивным представлением. В этом сервисе нет такого экрана. |
+| MVVM | Привязка состояния ViewModel к элементам интерфейса относится к клиенту. |
+| Layered Architecture | Разделяем HTTP, бизнес-правила и хранение. Это основная структура каталогов. |
+| Hexagonal Architecture | Порты изолируют сервисы от конкретной БД и внешних поставщиков данных. |
+| Clean Architecture | Используем направление зависимостей к сценариям. Оставляем общие модели Pydantic, пока API и внутренние данные совпадают. |
+
+### Где применены паттерны
+
+- **Service Layer / Use Case.** [create_submission](course-service/src/services/submissions.py) проверяет роль, доступ, время и лимит до сохранения. [Роутер](course-service/src/routers/submissions.py) принимает параметры HTTP и вызывает сценарий. Правила остаются одинаковыми при прямом вызове из теста.
+- **Repository.** [CourseRepository](course-service/src/repository/contract.py) задаёт операции через ABC. [MemoryRepository](course-service/src/infrastructure/memory.py) хранит копии объектов. Изменение полученной модели не меняет запись без явного сохранения. В лабе № 5 можно добавить реализацию на SQLAlchemy.
+- **Unit of Work.** Контракт `UnitOfWork` задан через Protocol. При входе в `async with repo.transaction()` реализация `MemoryUnitOfWork` захватывает блокировку и запоминает состояние. Успешный выход сохраняет изменения. Исключение или отмена задачи восстанавливает снимок. Подсчёт попыток и запись сдачи проходят под одной блокировкой.
+- **Transactional Outbox.** [start_check](course-service/src/services/checks.py) сохраняет статус сдачи `CHECKING`, запуск `QUEUED`, сообщение и ответ для повтора в одной транзакции. [dispatch_pending](course-service/src/services/outbox.py) получает зафиксированные сообщения, вызывает переданную функцию отправки вне транзакции и удаляет сообщение только после успеха. При таймауте следующий вызов повторяет отправку. Если отправка удалась, а подтверждение потерялось, получатель должен распознать повтор по `run.id`.
+- **Идемпотентность.** [RequestKey](course-service/src/services/common.py) связывает пользователя, операцию и ключ с данными и ответом. Повтор HTTP-запроса не расходует дополнительную попытку. Это отдельная защита от повторной доставки сообщения Outbox.
+- **Внедрение зависимостей.** [Depends](course-service/src/routers/dependencies.py) передаёт участника и сервис в обработчик. В тесте можно передать репозиторий с искусственным сбоем.
+
+### Паттерны GoF
+
+| Паттерн | Применение |
+|---|---|
+| Adapter | [LocalDirectory](course-service/src/infrastructure/local.py) предоставляет учебные данные через порт StudentDirectory. Позже HTTP-адаптер сможет преобразовывать ответ внешнего справочника в Student. |
+| Strategy | [authenticate](course-service/src/routers/dependencies.py) вызывает TokenValidator.validate. Алгоритм проверки задаёт приложение при сборке. Для локального запуска есть DemoTokens. |
+| Decorator | [CorrelationMiddleware](course-service/src/infrastructure/middleware.py) оборачивает ASGI-приложение и добавляет X-Request-ID без изменения обработчиков. |
+
+Repository, Unit of Work и Outbox относятся к паттернам прикладной архитектуры. Функция `create_app` — фабрика приложения. Иерархия создателей для GoF Factory Method здесь не нужна. Singleton для хранилища мешал бы изоляции тестов, поэтому у каждого приложения свой экземпляр.
+
+**Последствия.** Данные и очередь живут в одном процессе до перезапуска, включая перезагрузку при изменении файлов. Снимок требует памяти пропорционально объёму данных. Блокировка сериализует операции. Этот вариант подходит для демонстрации с одним процессом. Для сохранности после сбоя процесса понадобятся таблицы предметных данных и Outbox в одной транзакции БД, а также регулярный запуск отправителя.
+
+### Проверка
+
+```bash
+.venv/bin/pytest -q --cov=course-service/src --cov-fail-under=80
+.venv/bin/ruff check
+.venv/bin/ruff format --check
+.venv/bin/ty check
+```
+
+В [тестах](tests/test_lab04.py) сценарий `test_isolated_service` вызывает сервис напрямую, `test_outbox_rollback` имитирует сбой после записи сообщения, а `test_checks_and_grades` проверяет повторную отправку после таймаута.

@@ -9,11 +9,7 @@ from src.routers.dependencies import CurrentActor, IdempotencyKey, Limit, Offset
 router = APIRouter(prefix="/api/v1")
 
 
-@router.get(
-    "/courses",
-    tags=["Courses"],
-    response_model=Page[Course]
-)
+@router.get("/courses", tags=["Courses"], response_model=Page[Course])
 async def courses(
     service: Service,
     actor: CurrentActor,
@@ -23,46 +19,37 @@ async def courses(
     status: CourseStatus | None = None,
     professor_id: UUID | None = None,
 ) -> Page[Course]:
-    raise NotImplementedError("Course Service is a scaffold")
+    return await service.list_courses(actor, offset, limit, sort, status, professor_id)
 
-@router.post(
-    "/courses",
-    tags=["Courses"],
-    response_model=Course,
-    status_code=201
-)
+
+@router.post("/courses", tags=["Courses"], response_model=Course, status_code=201)
 async def create_course(
     service: Service,
     actor: CurrentActor,
     data: CourseCreate,
     key: IdempotencyKey,
 ) -> Course:
-    raise NotImplementedError("Course Service is a scaffold")
+    return await service.create_course(actor, data, key)
 
-@router.get(
-    "/courses/{course_id}",
-    tags=["Courses"],
-    response_model=Course
-)
+
+@router.get("/courses/{course_id}", tags=["Courses"], response_model=Course)
 async def course(
     course_id: UUID,
     service: Service,
     actor: CurrentActor,
 ) -> Course:
-    raise NotImplementedError("Course Service is a scaffold")
+    return await service.get_course(actor, course_id)
 
-@router.patch(
-    "/courses/{course_id}",
-    tags=["Courses"],
-    response_model=Course
-)
+
+@router.patch("/courses/{course_id}", tags=["Courses"], response_model=Course)
 async def patch_course(
-    course_id: UUID, 
+    course_id: UUID,
     service: Service,
     actor: CurrentActor,
     data: CoursePatch,
 ) -> Course:
-    raise NotImplementedError("Course Service is a scaffold")
+    return await service.update_course(actor, course_id, data)
+
 
 @router.put(
     "/courses/{course_id}",
@@ -70,12 +57,13 @@ async def patch_course(
     response_model=Course,
 )
 async def put_course(
-    course_id: UUID, 
+    course_id: UUID,
     service: Service,
     actor: CurrentActor,
     data: CourseUpdate,
 ) -> Course:
-    raise NotImplementedError("Course Service is a scaffold")
+    return await service.update_course(actor, course_id, data)
+
 
 @router.delete(
     "/courses/{course_id}",
@@ -83,4 +71,5 @@ async def put_course(
     status_code=204,
 )
 async def delete_course(service: Service, actor: CurrentActor, course_id: UUID) -> Response:
-    raise NotImplementedError("Course Service is a scaffold")
+    await service.delete_course(actor, course_id)
+    return Response(status_code=204)
