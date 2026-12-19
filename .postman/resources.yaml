@@ -5,7 +5,6 @@ workspace:
 localResources:
   specs:
     - ../docs/openapi.yml
-    - ../review/runtime.json
     - ../postman/specs/Course Service API/openapi.yml
 resourceNameMappings:
   specs:
