@@ -15,7 +15,11 @@ router = APIRouter(prefix="/api/v1")
     response_model=list[CheckRun],
     response_model_exclude_none=True,
 )
-async def checks(service: Service, actor: CurrentActor, submission_id: UUID) -> list[CheckRun]:
+async def checks(
+    submission_id: UUID,
+    service: Service,
+    actor: CurrentActor,
+) -> list[CheckRun]:
     raise NotImplementedError("Course Service is a scaffold")
 
 
@@ -27,7 +31,10 @@ async def checks(service: Service, actor: CurrentActor, submission_id: UUID) -> 
     status_code=202,
 )
 async def code_check(
-    service: Service, actor: CurrentActor, submission_id: UUID, key: IdempotencyKey
+    submission_id: UUID,
+    service: Service,
+    actor: CurrentActor, 
+    key: IdempotencyKey,
 ) -> CheckRun:
     raise NotImplementedError("Course Service is a scaffold")
 
@@ -40,6 +47,9 @@ async def code_check(
     status_code=202,
 )
 async def similarity_check(
-    service: Service, actor: CurrentActor, submission_id: UUID, key: IdempotencyKey
+    submission_id: UUID,
+    service: Service,
+    actor: CurrentActor,
+    key: IdempotencyKey,
 ) -> CheckRun:
     raise NotImplementedError("Course Service is a scaffold")

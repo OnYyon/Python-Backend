@@ -19,6 +19,8 @@ dev = [
     "pytest-cov>=7.0.0",
     "ruff>=0.15.5",
     "ty>=0.0.21",
+    "fastapi-code-generator>=0.8.1",
+    "openapi-spec-validator>=0.9.0",
 ]
 
 [tool.ruff]

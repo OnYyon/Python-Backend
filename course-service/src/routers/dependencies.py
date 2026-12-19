@@ -16,7 +16,8 @@ bearer = HTTPBearer(auto_error=False)
 
 
 async def authenticate(
-    request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 ) -> Actor:
     raise NotImplementedError("Course Service is a scaffold")
 

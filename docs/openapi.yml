@@ -22,6 +22,7 @@ tags:
 paths:
   /api/v1/courses:
     get:
+      operationId: list_courses
       tags: [Courses]
       summary: Получить список курсов
       description: Студент видит активные курсы, преподаватель — назначенные ему курсы, администратор — все курсы.
@@ -40,8 +41,10 @@ paths:
         '200':
           description: Страница курсов
           content: { application/json: { schema: { $ref: '#/components/schemas/CoursePage' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
+      operationId: create_course
       tags: [Courses]
       summary: Создать курс
       description: Только администратор. Курс создаётся в статусе DRAFT.
@@ -61,6 +64,7 @@ paths:
   /api/v1/courses/{course_id}:
     parameters: [{ $ref: '#/components/parameters/CourseId' }]
     get:
+      operationId: get_course
       tags: [Courses]
       summary: Получить курс
       security: [{ bearerAuth: [] }]
@@ -68,9 +72,11 @@ paths:
         '200':
           description: Курс
           content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
+      operationId: patch_course
       tags: [Courses]
       summary: Частично изменить курс
       description: Администратор или назначенный преподаватель. Изменение статуса на PUBLISHED доступно администратору.
@@ -88,6 +94,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
     put:
+      operationId: replace_course
       tags: [Courses]
       summary: Полностью изменить курс
       description: Только администратор.
@@ -104,12 +111,14 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
+      operationId: delete_course
       tags: [Courses]
       summary: Удалить курс
       description: Только администратор. Удаление возможно, пока курс не используется в учебном процессе.
       security: [{ bearerAuth: [] }]
       responses:
         '204': { description: Курс удалён }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -117,6 +126,7 @@ paths:
   /api/v1/courses/{course_id}/students:
     parameters: [{ $ref: '#/components/parameters/CourseId' }]
     get:
+      operationId: list_students
       tags: [Enrollments]
       summary: Получить студентов курса
       description: Администратор и назначенный преподаватель.
@@ -128,6 +138,7 @@ paths:
         '200':
           description: Зачисленные студенты
           content: { application/json: { schema: { $ref: '#/components/schemas/StudentPage' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -136,28 +147,33 @@ paths:
       - $ref: '#/components/parameters/CourseId'
       - $ref: '#/components/parameters/StudentId'
     post:
+      operationId: enroll_student
       tags: [Enrollments]
       summary: Зачислить студента на курс
       description: Только администратор. Course Service проверяет состояние зачисления, но не удостоверяет личность пользователя.
       security: [{ bearerAuth: [] }]
       responses:
         '204': { description: Студент зачислен }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
     delete:
+      operationId: unenroll_student
       tags: [Enrollments]
       summary: Отчислить студента
       description: Только администратор.
       security: [{ bearerAuth: [] }]
       responses:
         '204': { description: Студент отчислен }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/assignments:
     get:
+      operationId: list_assignments
       tags: [Assignments]
       summary: Получить задания
       description: Возвращает задания курсов, доступных текущему пользователю.
@@ -172,8 +188,10 @@ paths:
         '200':
           description: Страница заданий
           content: { application/json: { schema: { $ref: '#/components/schemas/AssignmentPage' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
+      operationId: create_assignment
       tags: [Assignments]
       summary: Создать задание
       description: Администратор или назначенный преподаватель создаёт задание в своём курсе.
@@ -190,9 +208,11 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/v1/assignments/{assignment_id}:
     parameters: [{ $ref: '#/components/parameters/AssignmentId' }]
     get:
+      operationId: get_assignment
       tags: [Assignments]
       summary: Получить задание
       security: [{ bearerAuth: [] }]
@@ -200,9 +220,11 @@ paths:
         '200':
           description: Задание
           content: { application/json: { schema: { $ref: '#/components/schemas/Assignment' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
+      operationId: patch_assignment
       tags: [Assignments]
       summary: Изменить задание
       description: Администратор или назначенный преподаватель; изменение запрещено после начала задания.
@@ -220,18 +242,21 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
     delete:
+      operationId: delete_assignment
       tags: [Assignments]
       summary: Удалить задание
       description: Администратор или назначенный преподаватель; удаление запрещено после начала задания.
       security: [{ bearerAuth: [] }]
       responses:
         '204': { description: Задание удалено }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /api/v1/submissions:
     get:
+      operationId: list_submissions
       tags: [Submissions]
       summary: Получить сдачи
       description: Студент видит свои сдачи, преподаватель — сдачи своих курсов, администратор — все сдачи.
@@ -252,9 +277,11 @@ paths:
         '200':
           description: Страница сдач
           content: { application/json: { schema: { $ref: '#/components/schemas/SubmissionPage' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
+      operationId: create_submission
       tags: [Submissions]
       summary: Создать сдачу
       description: Только зачисленный студент. Сервис сохраняет источник решения и создаёт сдачу, но не выполняет проверку в рамках HTTP-запроса.
@@ -275,6 +302,7 @@ paths:
   /api/v1/submissions/{submission_id}:
     parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
     get:
+      operationId: get_submission
       tags: [Submissions]
       summary: Получить сдачу
       security: [{ bearerAuth: [] }]
@@ -282,12 +310,14 @@ paths:
         '200':
           description: Сдача
           content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/submissions/{submission_id}/checks:
     parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
     get:
+      operationId: list_checks
       tags: [Submissions]
       summary: Получить проверки сдачи
       security: [{ bearerAuth: [] }]
@@ -299,12 +329,14 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/CheckRun' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/submissions/{submission_id}/checks/code:
     parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
     post:
+      operationId: start_code_check
       tags: [Submissions]
       summary: Запустить проверку кода
       description: Администратор или преподаватель курса. Запрос ставит проверку в обработку; результат доступен через GET checks.
@@ -314,6 +346,7 @@ paths:
         '202':
           description: Проверка принята в обработку
           content: { application/json: { schema: { $ref: '#/components/schemas/CheckRun' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -321,6 +354,7 @@ paths:
   /api/v1/submissions/{submission_id}/checks/similarity:
     parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
     post:
+      operationId: start_similarity_check
       tags: [Submissions]
       summary: Запустить проверку сходства
       description: Администратор или преподаватель курса. Запрос ставит проверку в обработку; результат доступен через GET checks.
@@ -330,6 +364,7 @@ paths:
         '202':
           description: Проверка принята в обработку
           content: { application/json: { schema: { $ref: '#/components/schemas/CheckRun' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -337,6 +372,7 @@ paths:
   /api/v1/submissions/{submission_id}/grade:
     parameters: [{ $ref: '#/components/parameters/SubmissionId' }]
     get:
+      operationId: get_grade
       tags: [Submissions]
       summary: Получить оценку сдачи
       security: [{ bearerAuth: [] }]
@@ -344,10 +380,12 @@ paths:
         '200':
           description: Оценка
           content: { application/json: { schema: { $ref: '#/components/schemas/Grade' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
     put:
+      operationId: write_grade
       tags: [Submissions]
       summary: Выставить или изменить оценку
       description: Администратор или преподаватель курса. Оценка является частью Course Service, но её основание может включать результаты внешних проверок.
@@ -407,6 +445,7 @@ components:
         pattern: '^[a-z_]+:(asc|desc)$'
         default: created_at:desc
     IdempotencyKey:
+      description: Повтор с тем же ключом, пользователем, операцией и содержимым возвращает прежний результат. Изменение содержимого даёт 409.
       name: Idempotency-Key
       in: header
       required: true
@@ -414,6 +453,10 @@ components:
   schemas:
     CourseCreate:
       type: object
+      example:
+        title: "Python"
+        description: "Основы Python"
+        professor_id: "00000000-0000-4000-8000-000000000001"
       required: [title, description, professor_id]
       additionalProperties: false
       properties:
@@ -422,6 +465,8 @@ components:
         professor_id: { type: string, format: uuid }
     CoursePatch:
       type: object
+      example:
+        title: "Python 3"
       minProperties: 1
       additionalProperties: false
       properties:
@@ -430,27 +475,51 @@ components:
         professor_id: { type: string, format: uuid }
         status: { $ref: '#/components/schemas/CourseStatus' }
     CourseUpdate:
-      allOf:
-        - $ref: '#/components/schemas/CourseCreate'
-        - type: object
-          required: [status]
-          properties:
-            status: { $ref: '#/components/schemas/CourseStatus' }
+      type: object
+      example:
+        title: "Python"
+        description: "Основы Python"
+        professor_id: "00000000-0000-4000-8000-000000000001"
+        status: "PUBLISHED"
+      additionalProperties: false
+      required: [title, description, professor_id, status]
+      properties:
+        title: {"type": "string", "minLength": 1, "maxLength": 256}
+        description: {"type": "string", "minLength": 1, "maxLength": 2048}
+        professor_id: {"type": "string", "format": "uuid"}
+        status: {"$ref": "#/components/schemas/CourseStatus"}
     Course:
-      allOf:
-        - $ref: '#/components/schemas/CourseCreate'
-        - type: object
-          required: [id, status, created_at, updated_at]
-          properties:
-            id: { type: string, format: uuid }
-            status: { $ref: '#/components/schemas/CourseStatus' }
-            created_at: { type: string, format: date-time }
-            updated_at: { type: string, format: date-time }
+      type: object
+      example:
+        title: "Python"
+        description: "Основы Python"
+        professor_id: "00000000-0000-4000-8000-000000000001"
+        id: "00000000-0000-4000-8000-000000000002"
+        status: "DRAFT"
+        created_at: "2026-09-01T10:00:00Z"
+        updated_at: "2026-09-01T10:00:00Z"
+      additionalProperties: false
+      required: [title, description, professor_id, id, status, created_at, updated_at]
+      properties:
+        title: {"type": "string", "minLength": 1, "maxLength": 256}
+        description: {"type": "string", "minLength": 1, "maxLength": 2048}
+        professor_id: {"type": "string", "format": "uuid"}
+        id: {"type": "string", "format": "uuid"}
+        status: {"$ref": "#/components/schemas/CourseStatus"}
+        created_at: {"type": "string", "format": "date-time"}
+        updated_at: {"type": "string", "format": "date-time"}
     CourseStatus:
       type: string
       enum: [DRAFT, PUBLISHED, COMPLETED, ARCHIVED]
     AssignmentCreate:
       type: object
+      example:
+        title: "REST API"
+        description: "Спроектировать API"
+        course_id: "00000000-0000-4000-8000-000000000002"
+        attempts_limit: 3
+        starts_at: "2026-09-02T00:00:00Z"
+        ends_at: "2026-09-10T00:00:00Z"
       required: [title, description, course_id, attempts_limit, starts_at, ends_at]
       additionalProperties: false
       properties:
@@ -463,6 +532,8 @@ components:
         material_url: { type: string, format: uri, maxLength: 2048 }
     AssignmentPatch:
       type: object
+      example:
+        attempts_limit: 4
       minProperties: 1
       additionalProperties: false
       properties:
@@ -473,16 +544,36 @@ components:
         ends_at: { type: string, format: date-time }
         material_url: { type: string, format: uri, maxLength: 2048 }
     Assignment:
-      allOf:
-        - $ref: '#/components/schemas/AssignmentCreate'
-        - type: object
-          required: [id, created_at, updated_at]
-          properties:
-            id: { type: string, format: uuid }
-            created_at: { type: string, format: date-time }
-            updated_at: { type: string, format: date-time }
+      type: object
+      example:
+        title: "REST API"
+        description: "Спроектировать API"
+        course_id: "00000000-0000-4000-8000-000000000002"
+        attempts_limit: 3
+        starts_at: "2026-09-02T00:00:00Z"
+        ends_at: "2026-09-10T00:00:00Z"
+        id: "00000000-0000-4000-8000-000000000003"
+        created_at: "2026-09-01T10:00:00Z"
+        updated_at: "2026-09-01T10:00:00Z"
+      additionalProperties: false
+      required: [title, description, course_id, attempts_limit, starts_at, ends_at, id, created_at, updated_at]
+      properties:
+        title: {"type": "string", "minLength": 1, "maxLength": 256}
+        description: {"type": "string", "minLength": 1, "maxLength": 4096}
+        course_id: {"type": "string", "format": "uuid"}
+        attempts_limit: {"type": "integer", "minimum": 3, "maximum": 10, "default": 3}
+        starts_at: {"type": "string", "format": "date-time"}
+        ends_at: {"type": "string", "format": "date-time"}
+        material_url: {"type": "string", "format": "uri", "maxLength": 2048}
+        id: {"type": "string", "format": "uuid"}
+        created_at: {"type": "string", "format": "date-time"}
+        updated_at: {"type": "string", "format": "date-time"}
     SubmissionCreate:
       type: object
+      example:
+        assignment_id: "00000000-0000-4000-8000-000000000003"
+        source_url: "https://example.org/student/course"
+        source_revision: "abc1234"
       required: [assignment_id, source_url, source_revision]
       additionalProperties: false
       properties:
@@ -490,20 +581,36 @@ components:
         source_url: { type: string, format: uri, maxLength: 2048 }
         source_revision: { type: string, minLength: 1, maxLength: 128 }
     Submission:
-      allOf:
-        - $ref: '#/components/schemas/SubmissionCreate'
-        - type: object
-          required: [id, student_id, status, submitted_at]
-          properties:
-            id: { type: string, format: uuid }
-            student_id: { type: string, format: uuid }
-            status: { $ref: '#/components/schemas/SubmissionStatus' }
-            submitted_at: { type: string, format: date-time }
+      type: object
+      example:
+        assignment_id: "00000000-0000-4000-8000-000000000003"
+        source_url: "https://example.org/student/course"
+        source_revision: "abc1234"
+        id: "00000000-0000-4000-8000-000000000004"
+        student_id: "00000000-0000-4000-8000-000000000005"
+        status: "SUBMITTED"
+        submitted_at: "2026-09-03T10:00:00Z"
+      additionalProperties: false
+      required: [assignment_id, source_url, source_revision, id, student_id, status, submitted_at]
+      properties:
+        assignment_id: {"type": "string", "format": "uuid"}
+        source_url: {"type": "string", "format": "uri", "maxLength": 2048}
+        source_revision: {"type": "string", "minLength": 1, "maxLength": 128}
+        id: {"type": "string", "format": "uuid"}
+        student_id: {"type": "string", "format": "uuid"}
+        status: {"$ref": "#/components/schemas/SubmissionStatus"}
+        submitted_at: {"type": "string", "format": "date-time"}
     SubmissionStatus:
       type: string
       enum: [SUBMITTED, CHECKING, CHECKED, FAILED]
     CheckRun:
       type: object
+      example:
+        id: "00000000-0000-4000-8000-000000000006"
+        submission_id: "00000000-0000-4000-8000-000000000004"
+        type: "CODE"
+        status: "QUEUED"
+        created_at: "2026-09-03T10:01:00Z"
       required: [id, submission_id, type, status, created_at]
       properties:
         id: { type: string, format: uuid }
@@ -516,30 +623,49 @@ components:
         completed_at: { type: string, format: date-time }
     GradeWrite:
       type: object
+      example:
+        value: 95
+        comment: "Хорошие примеры"
       required: [value]
       additionalProperties: false
       properties:
         value: { type: number, minimum: 0, maximum: 100 }
         comment: { type: string, maxLength: 4096 }
     Grade:
-      allOf:
-        - $ref: '#/components/schemas/GradeWrite'
-        - type: object
-          required: [id, submission_id, graded_by, created_at, updated_at]
-          properties:
-            id: { type: string, format: uuid }
-            submission_id: { type: string, format: uuid }
-            graded_by: { type: string, format: uuid }
-            created_at: { type: string, format: date-time }
-            updated_at: { type: string, format: date-time }
+      type: object
+      example:
+        value: 95
+        comment: "Хорошие примеры"
+        id: "00000000-0000-4000-8000-000000000007"
+        submission_id: "00000000-0000-4000-8000-000000000004"
+        graded_by: "00000000-0000-4000-8000-000000000001"
+        created_at: "2026-09-04T10:00:00Z"
+        updated_at: "2026-09-04T10:00:00Z"
+      additionalProperties: false
+      required: [value, id, submission_id, graded_by, created_at, updated_at]
+      properties:
+        value: {"type": "number", "minimum": 0, "maximum": 100}
+        comment: {"type": "string", "maxLength": 4096}
+        id: {"type": "string", "format": "uuid"}
+        submission_id: {"type": "string", "format": "uuid"}
+        graded_by: {"type": "string", "format": "uuid"}
+        created_at: {"type": "string", "format": "date-time"}
+        updated_at: {"type": "string", "format": "date-time"}
     Student:
       type: object
+      example:
+        id: "00000000-0000-4000-8000-000000000005"
+        display_name: "Анна"
       required: [id, display_name]
       properties:
         id: { type: string, format: uuid }
         display_name: { type: string, minLength: 1, maxLength: 256 }
     Pagination:
       type: object
+      example:
+        offset: 0
+        limit: 10
+        total: 1
       required: [offset, limit, total]
       properties:
         offset: { type: integer, minimum: 0 }
@@ -583,16 +709,66 @@ components:
   responses:
     BadRequest:
       description: Некорректные входные данные
-      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: "about:blank"
+            title: "Bad Request"
+            status: 400
+            code: "BAD_REQUEST"
+            detail: "limit должен быть от 1 до 100"
+            instance: "/api/v1/courses"
+            request_id: "00000000-0000-4000-8000-000000000008"
     Unauthorized:
       description: Токен отсутствует или недействителен
-      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: "about:blank"
+            title: "Unauthorized"
+            status: 401
+            code: "TOKEN_MISSING"
+            detail: "Токен отсутствует"
+            instance: "/api/v1/courses"
+            request_id: "00000000-0000-4000-8000-000000000008"
     Forbidden:
       description: Недостаточно прав
-      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: "about:blank"
+            title: "Forbidden"
+            status: 403
+            code: "FORBIDDEN"
+            detail: "Создавать курсы может только администратор"
+            instance: "/api/v1/courses"
+            request_id: "00000000-0000-4000-8000-000000000008"
     NotFound:
       description: Ресурс не найден
-      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: "about:blank"
+            title: "Not Found"
+            status: 404
+            code: "COURSE_NOT_FOUND"
+            detail: "Курс не найден"
+            instance: "/api/v1/courses/00000000-0000-4000-8000-000000000002"
+            request_id: "00000000-0000-4000-8000-000000000008"
     Conflict:
       description: Нарушено ограничение состояния или операция уже выполнена
-      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Error' } } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: "about:blank"
+            title: "Conflict"
+            status: 409
+            code: "IDEMPOTENCY_CONFLICT"
+            detail: "Ключ уже использован для другого запроса"
+            instance: "/api/v1/courses"
+            request_id: "00000000-0000-4000-8000-000000000008"

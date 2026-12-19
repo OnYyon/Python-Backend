@@ -9,7 +9,11 @@ from src.routers.dependencies import SubmissionsDependency as Service
 router = APIRouter(prefix="/api/v1")
 
 
-@router.get("/submissions", tags=["Submissions"], response_model=Page[Submission])
+@router.get(
+    "/submissions",
+    tags=["Submissions"],
+    response_model=Page[Submission]
+)
 async def submissions(
     service: Service,
     actor: CurrentActor,
@@ -22,13 +26,29 @@ async def submissions(
     raise NotImplementedError("Course Service is a scaffold")
 
 
-@router.post("/submissions", tags=["Submissions"], response_model=Submission, status_code=201)
+@router.post(
+    "/submissions",
+    tags=["Submissions"],
+    response_model=Submission, 
+    status_code=201
+)
 async def create_submission(
-    service: Service, actor: CurrentActor, data: SubmissionCreate, key: IdempotencyKey
+    service: Service, 
+    actor: CurrentActor, 
+    data: SubmissionCreate, 
+    key: IdempotencyKey,
 ) -> Submission:
     raise NotImplementedError("Course Service is a scaffold")
 
 
-@router.get("/submissions/{submission_id}", tags=["Submissions"], response_model=Submission)
-async def submission(service: Service, actor: CurrentActor, submission_id: UUID) -> Submission:
+@router.get(
+    "/submissions/{submission_id}",
+    tags=["Submissions"],
+    response_model=Submission
+)
+async def submission(
+    submission_id: UUID,
+    service: Service,
+    actor: CurrentActor, 
+) -> Submission:
     raise NotImplementedError("Course Service is a scaffold")

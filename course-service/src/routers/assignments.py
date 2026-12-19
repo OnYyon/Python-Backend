@@ -33,7 +33,10 @@ async def assignments(
     status_code=201,
 )
 async def create_assignment(
-    service: Service, actor: CurrentActor, data: AssignmentCreate, key: IdempotencyKey
+    service: Service, 
+    actor: CurrentActor, 
+    data: AssignmentCreate, 
+    key: IdempotencyKey,
 ) -> Assignment:
     raise NotImplementedError("Course Service is a scaffold")
 
@@ -44,7 +47,11 @@ async def create_assignment(
     response_model=Assignment,
     response_model_exclude_none=True,
 )
-async def assignment(service: Service, actor: CurrentActor, assignment_id: UUID) -> Assignment:
+async def assignment(
+    assignment_id: UUID,
+    service: Service,
+    actor: CurrentActor,
+) -> Assignment:
     raise NotImplementedError("Course Service is a scaffold")
 
 
@@ -55,11 +62,22 @@ async def assignment(service: Service, actor: CurrentActor, assignment_id: UUID)
     response_model_exclude_none=True,
 )
 async def patch_assignment(
-    service: Service, actor: CurrentActor, assignment_id: UUID, data: AssignmentPatch
+    assignment_id: UUID,
+    service: Service, 
+    actor: CurrentActor,
+    data: AssignmentPatch,
 ) -> Assignment:
     raise NotImplementedError("Course Service is a scaffold")
 
 
-@router.delete("/assignments/{assignment_id}", tags=["Assignments"], status_code=204)
-async def delete_assignment(service: Service, actor: CurrentActor, assignment_id: UUID) -> Response:
+@router.delete(
+    "/assignments/{assignment_id}",
+    tags=["Assignments"],
+    status_code=204
+)
+async def delete_assignment(
+    assignment_id: UUID,
+    service: Service,
+    actor: CurrentActor,
+) -> Response:
     raise NotImplementedError("Course Service is a scaffold")
