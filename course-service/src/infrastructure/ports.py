@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from src.models import Actor, CheckResult, CheckType, Submission
+from src.models import Actor
 
 
 class TokenValidator(Protocol):
@@ -13,7 +13,3 @@ class TokenValidator(Protocol):
     """
 
     async def validate(self, token: str) -> Actor: ...
-
-
-class Checker(Protocol):
-    async def check(self, submission: Submission, kind: CheckType) -> CheckResult: ...

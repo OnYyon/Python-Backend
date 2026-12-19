@@ -1,7 +1,8 @@
-from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
+
+from pydantic import StrictBool
 
 from src.models.common import Schema, Score
 
@@ -29,8 +30,8 @@ class CheckRun(Schema):
     completed_at: datetime | None = None
 
 
-@dataclass(frozen=True)
-class CheckResult:
-    passed: bool
-    score: float
+class CheckResult(Schema):
+    check_id: UUID
+    passed: StrictBool
+    score: Score
     result: dict[str, object]

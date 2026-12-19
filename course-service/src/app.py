@@ -50,22 +50,17 @@ def create_app(
                 return
 
             async with asyncio.TaskGroup() as group:
-                sender = group.create_task(
-                    relay_checks(
-                        application.state.repo,
-                        str(settings.check_queue_url),
-                        settings.check_timeout,
-                        settings.check_concurrency,
-                    )
-                )
+                relay = relay_checks(application.state.repo, settings)
+                sender = group.create_task(relay)
 
                 try:
                     yield
                 finally:
                     sender.cancel()
 
-    app = FastAPI(**settings.app.model_dump(), version="1.2.0", lifespan=lifespan)
+    app = FastAPI(**settings.app.model_dump(), version="1.3.0", lifespan=lifespan)
     app.state.repo = repository
+    app.state.settings = settings
 
     if validator is None:
         if settings.jwt_secret is not None:

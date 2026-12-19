@@ -90,11 +90,7 @@ class MemoryRepository(CourseRepository):
                 for c in self.data.courses.values()
                 if (course_ids is None or c.id in course_ids)
                 and (professor_id is None or c.professor_id == professor_id)
-                and (
-                    student_id is None
-                    or student_id
-                    in self.data.enrollments.get(c.id, [],)
-                )
+                and (student_id is None or student_id in self.data.enrollments.get(c.id, []))
                 and (status is None or c.status == status)
             ]
         )

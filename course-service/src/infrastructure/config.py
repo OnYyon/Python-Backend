@@ -15,6 +15,13 @@ class Settings(BaseSettings):
     check_queue_url: AnyHttpUrl | None = None
     check_timeout: float = Field(default=3, gt=0, allow_inf_nan=False)
     check_concurrency: int = Field(default=5, ge=1)
+    check_retries: int = Field(default=2, ge=0, le=6)
+    check_backoff: float = Field(default=0.25, gt=0, le=10)
+    check_failure_threshold: int = Field(default=3, ge=1)
+    check_cooldown: float = Field(default=30, gt=0, allow_inf_nan=False)
+    check_poll_interval: float = Field(default=5, gt=0, allow_inf_nan=False)
+    webhook_secret: SecretStr | None = Field(default=None, min_length=32)
+    webhook_tolerance: int = Field(default=300, ge=1, le=3600)
     demo_auth: bool = False
     jwt_secret: SecretStr | None = Field(default=None, min_length=32)
     jwt_issuer: str = Field(default="course-identity", min_length=1)

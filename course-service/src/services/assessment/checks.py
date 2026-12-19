@@ -1,8 +1,15 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from src.models import Actor, CheckRun, CheckStatus, CheckType, SubmissionStatus
-from src.services.common import RequestKey, Service
+from src.models import (
+    Actor,
+    CheckResult,
+    CheckRun,
+    CheckStatus,
+    CheckType,
+    SubmissionStatus,
+)
+from src.services.common import RequestKey, Service, conflict, found
 
 
 class ChecksService(Service):
@@ -41,3 +48,42 @@ class ChecksService(Service):
             await request.save(self.repo, run)
 
             return run, True
+
+    async def complete(self, event: CheckResult) -> None:
+        async with self.repo.transaction():
+            run = found(await self.repo.get_check(event.check_id))
+            status = CheckStatus.PASSED if event.passed else CheckStatus.FAILED
+
+            if run.status in {CheckStatus.PASSED, CheckStatus.FAILED}:
+                recorded = (run.status, run.score, run.result)
+                conflict(
+                    recorded != (status, event.score, event.result),
+                    "CHECK_COMPLETED",
+                    "A different result was already recorded",
+                )
+                return
+
+            run.status = status
+            run.score = event.score
+            run.result = event.result
+            run.completed_at = datetime.now(UTC)
+            await self.repo.save_check(run)
+            await self.repo.acknowledge(run.id)
+
+            submission = found(await self.repo.get_submission(run.submission_id))
+            checks = await self.repo.list_checks(submission.id)
+            submission.status = submission_status(checks)
+            await self.repo.save_submission(submission)
+
+
+def submission_status(checks: list[CheckRun]) -> SubmissionStatus:
+    if any(run.status in {CheckStatus.QUEUED, CheckStatus.RUNNING} for run in checks):
+        return SubmissionStatus.CHECKING
+
+    ordered = sorted(checks, key=lambda run: (run.created_at, run.id))
+    latest = {run.type: run.status for run in ordered}
+
+    if CheckStatus.FAILED in latest.values():
+        return SubmissionStatus.FAILED
+
+    return SubmissionStatus.CHECKED

@@ -1,0 +1,88 @@
+import asyncio
+from collections.abc import Generator
+from contextlib import contextmanager
+from time import monotonic
+
+import httpx
+
+from src.infrastructure.config import Settings
+
+
+class CircuitOpenError(Exception):
+    pass
+
+
+class TransientError(Exception):
+    pass
+
+
+class CircuitBreaker:
+    def __init__(self, threshold: int, cooldown: float) -> None:
+        self.threshold = threshold
+        self.cooldown = cooldown
+        self.failures = 0
+        self.retry_at = 0.0
+        self.probing = False
+
+    @contextmanager
+    def permit(self) -> Generator[None]:
+        if self.probing or monotonic() < self.retry_at:
+            raise CircuitOpenError
+
+        probe = self.retry_at > 0
+        self.probing = probe
+
+        try:
+            yield
+        except TransientError:
+            self.failures += 1
+            if self.failures >= self.threshold:
+                self.retry_at = monotonic() + self.cooldown
+            raise
+        else:
+            if probe or not self.retry_at:
+                self.failures = 0
+                self.retry_at = 0
+        finally:
+            if probe:
+                self.probing = False
+
+
+class ReliableHttp:
+    def __init__(self, client: httpx.AsyncClient, settings: Settings) -> None:
+        self.client = client
+        self.settings = settings
+        self.slots = asyncio.Semaphore(settings.check_concurrency)
+        self.breaker = CircuitBreaker(
+            settings.check_failure_threshold,
+            settings.check_cooldown,
+        )
+
+    async def send(self, request: httpx.Request) -> httpx.Response:
+        if request.method != "GET" and not request.headers.get("Idempotency-Key"):
+            raise ValueError("Retries require an idempotency key")
+
+        async with self.slots:
+            with self.breaker.permit():
+                response = await self._attempts(request)
+
+        response.raise_for_status()
+        return response
+
+    async def _attempts(self, request: httpx.Request) -> httpx.Response:
+        for attempt in range(self.settings.check_retries + 1):
+            if attempt:
+                await asyncio.sleep(self.settings.check_backoff * 2 ** (attempt - 1))
+
+            try:
+                async with asyncio.timeout(self.settings.check_timeout):
+                    response = await self.client.send(request)
+            except (TimeoutError, httpx.TransportError, httpx.DecodingError) as exc:
+                failure = exc
+            else:
+                code = response.status_code
+                if code not in {408, 429} and not response.is_server_error:
+                    return response
+                failure = RuntimeError(f"HTTP {response.status_code}")
+
+        raise TransientError("Check service unavailable") from failure

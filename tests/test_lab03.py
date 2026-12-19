@@ -10,12 +10,14 @@ import jwt
 import pytest
 import yaml
 from openapi_spec_validator import validate
-from pydantic import SecretStr, ValidationError
+from pydantic import AnyHttpUrl, SecretStr, ValidationError
 from src.app import create_app
-from src.infrastructure.checks import send_checks
+from src.infrastructure.checks import CheckPublisher
 from src.infrastructure.config import Settings
+from src.infrastructure.http.resilience import TransientError
 from src.models import CheckRun, CheckStatus, CheckType
 from src.repository.memory import MemoryRepository
+from src.services.assessment.outbox import dispatch_pending
 
 
 def test_openapi_operations() -> None:
@@ -126,8 +128,16 @@ def test_check_delivery(limit: int) -> None:
                 active -= 1
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            with pytest.raises(TimeoutError):
-                await send_checks(repo, client, "https://example.test/checks", 0.15, limit)
+            settings = Settings(
+                check_queue_url=AnyHttpUrl("https://example.test/checks"),
+                check_timeout=0.15,
+                check_retries=0,
+                check_concurrency=limit,
+            )
+            publisher = CheckPublisher(client, settings)
+            with pytest.raises(TransientError) as failure:
+                await dispatch_pending(repo, publisher.publish, concurrency=limit)
+            assert isinstance(failure.value.__cause__, TimeoutError)
         assert peak == limit and active == 0
         async with repo.transaction():
             assert await repo.pending() == runs[:1]
@@ -139,7 +149,7 @@ def test_check_sender_lifecycle(monkeypatch: pytest.MonkeyPatch) -> None:
     started = asyncio.Event()
     stopped = asyncio.Event()
 
-    async def relay(_repo: MemoryRepository, _url: str, _timeout: float, _concurrency: int) -> None:
+    async def relay(_repo: MemoryRepository, _settings: Settings) -> None:
         started.set()
         try:
             await asyncio.Event().wait()

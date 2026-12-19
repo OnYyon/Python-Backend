@@ -1,12 +1,11 @@
 openapi: 3.0.3
 info:
   title: Course Service API
-  version: 1.2.0
+  version: 1.3.0
   description: |
     Контракт Course Service. Сервис владеет курсами, заданиями, зачислением
     студентов, сдачами, оценками и запуском проверок кода и сходства.
-    Инфраструктурные способы доставки команд и событий не являются частью
-    публичного HTTP-контракта.
+    Сервис проверок отправляет подписанные результаты на отдельный webhook.
 servers:
   - url: http://127.0.0.1:8000
     description: Development
@@ -19,7 +18,36 @@ tags:
     description: Задания как часть курса
   - name: Submissions
     description: Сдачи студентов и результаты проверок
+  - name: Webhooks
+    description: Подписанные результаты проверок
 paths:
+  /api/v1/webhooks/checks:
+    post:
+      operationId: complete_check
+      tags: [Webhooks]
+      summary: Принять окончательный результат проверки
+      parameters:
+        - name: X-Timestamp
+          in: header
+          required: true
+          schema: { type: string }
+          description: Время отправки в секундах Unix
+        - name: X-Signature
+          in: header
+          required: true
+          schema: { type: string }
+          description: sha256= и HMAC-SHA256 от X-Timestamp, точки и исходного тела в hex
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckResult' }
+      responses:
+        '204': { description: Результат сохранён или уже был принят }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/v1/courses:
     get:
       operationId: list_courses
@@ -451,6 +479,15 @@ components:
       required: true
       schema: { type: string, format: uuid }
   schemas:
+    CheckResult:
+      type: object
+      additionalProperties: false
+      required: [check_id, passed, score, result]
+      properties:
+        check_id: { type: string, format: uuid }
+        passed: { type: boolean }
+        score: { type: number, minimum: 0, maximum: 100 }
+        result: { type: object, additionalProperties: true }
     CourseCreate:
       type: object
       example:
